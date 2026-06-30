@@ -8,7 +8,9 @@ import numpy as np
 import pandas as pd
 
 # Suppress expected divide by zero warnings in log calculations
-warnings.filterwarnings("ignore", "divide by zero encountered in log", RuntimeWarning)
+warnings.filterwarnings(
+    "ignore", "divide by zero encountered in log", RuntimeWarning
+)
 
 logger = logging.getLogger(__name__)
 
@@ -135,7 +137,9 @@ def _build_volatility_features(
         vol20 = features["tech_vol20"]
         features["tech_vol_of_vol"] = (
             df.groupby("symbol", sort=False)
-            .apply(lambda g: vol20.loc[g.index].rolling(20, min_periods=10).std())
+            .apply(
+                lambda g: vol20.loc[g.index].rolling(20, min_periods=10).std()
+            )
             .reset_index(level=0, drop=True)
         )
 
@@ -146,7 +150,9 @@ def _build_volatility_features(
     return result.set_index(["symbol", "date"])
 
 
-def _build_momentum_features(df: pd.DataFrame, config: TechnicalConfig) -> pd.DataFrame:
+def _build_momentum_features(
+    df: pd.DataFrame, config: TechnicalConfig
+) -> pd.DataFrame:
     """Build momentum and return-based features."""
 
     df = df.copy()
@@ -179,10 +185,13 @@ def _build_momentum_features(df: pd.DataFrame, config: TechnicalConfig) -> pd.Da
     return result.set_index(["symbol", "date"])
 
 
-def _build_highlow_features(df: pd.DataFrame, config: TechnicalConfig) -> pd.DataFrame:
+def _build_highlow_features(
+    df: pd.DataFrame, config: TechnicalConfig
+) -> pd.DataFrame:
     """Build features based on new highs/lows."""
 
     df = df.copy()
+    df["close_prev"] = df.groupby("symbol", sort=False)["close"].shift(1)
     features = {}
 
     for window in config.highlow_windows:
@@ -217,13 +226,13 @@ def _build_highlow_features(df: pd.DataFrame, config: TechnicalConfig) -> pd.Dat
         # Distance from high/low (normalized)
         # Handle division by zero and clip extreme values
         features[f"tech_pct_from_high{window}d"] = (
-            ((df["close"] - rolling_high_shifted) / rolling_high_shifted)
+            ((df["close_prev"] - rolling_high_shifted) / rolling_high_shifted)
             .replace([np.inf, -np.inf], np.nan)
             .clip(lower=-1.0, upper=1.0)
         )
 
         features[f"tech_pct_from_low{window}d"] = (
-            ((df["close"] - rolling_low_shifted) / rolling_low_shifted)
+            ((df["close_prev"] - rolling_low_shifted) / rolling_low_shifted)
             .replace([np.inf, -np.inf], np.nan)
             .clip(
                 lower=-1.0, upper=10.0
@@ -232,11 +241,13 @@ def _build_highlow_features(df: pd.DataFrame, config: TechnicalConfig) -> pd.Dat
 
         # Binary: at new high/low (handle NaN in rolling values)
         features[f"tech_at_high{window}d"] = (
-            (df["close"] >= rolling_high_shifted * 0.995) & rolling_high_shifted.notna()
+            (df["close_prev"] >= rolling_high_shifted * 0.995)
+            & rolling_high_shifted.notna()
         ).astype(int)
 
         features[f"tech_at_low{window}d"] = (
-            (df["close"] <= rolling_low_shifted * 1.005) & rolling_low_shifted.notna()
+            (df["close_prev"] <= rolling_low_shifted * 1.005)
+            & rolling_low_shifted.notna()
         ).astype(int)
 
     result = pd.DataFrame(features, index=df.index)
@@ -246,7 +257,9 @@ def _build_highlow_features(df: pd.DataFrame, config: TechnicalConfig) -> pd.Dat
     return result.set_index(["symbol", "date"])
 
 
-def _build_volume_features(df: pd.DataFrame, config: TechnicalConfig) -> pd.DataFrame:
+def _build_volume_features(
+    df: pd.DataFrame, config: TechnicalConfig
+) -> pd.DataFrame:
     """Build volume-based features."""
 
     df = df.copy()
@@ -254,6 +267,7 @@ def _build_volume_features(df: pd.DataFrame, config: TechnicalConfig) -> pd.Data
 
     # Ensure volume is positive
     df["volume"] = df["volume"].clip(lower=0)
+    df["volume_prev"] = df.groupby("symbol", sort=False)["volume"].shift(1)
 
     for window in config.volume_windows:
         # Average volume
@@ -274,7 +288,7 @@ def _build_volume_features(df: pd.DataFrame, config: TechnicalConfig) -> pd.Data
         # Relative volume (current vs average)
         # Clip to reasonable range to avoid extreme outliers
         features[f"tech_rel_volume{window}d"] = (
-            (df["volume"] / (avg_vol + 1))  # Add 1 to avoid division by zero
+            (df["volume_prev"] / (avg_vol + 1))  # Add 1 to avoid div by zero
             .replace([np.inf, -np.inf], np.nan)
             .clip(lower=0, upper=20)  # Cap at 20x average volume
         )
@@ -282,7 +296,9 @@ def _build_volume_features(df: pd.DataFrame, config: TechnicalConfig) -> pd.Data
     # Volume trend (increasing or decreasing)
     if 20 in config.volume_windows:
         features["tech_volume_trend"] = (
-            df.groupby("symbol", sort=False)["volume"].pct_change(periods=5).shift(1)
+            df.groupby("symbol", sort=False)["volume"]
+            .pct_change(periods=5)
+            .shift(1)
         )
 
     result = pd.DataFrame(features, index=df.index)
@@ -300,6 +316,9 @@ def _build_gap_features(df: pd.DataFrame) -> pd.DataFrame:
 
     # Previous close
     df["prev_close"] = df.groupby("symbol", sort=False)["close"].shift(1)
+    df["close_prev"] = df["prev_close"]
+    df["high_prev"] = df.groupby("symbol", sort=False)["high"].shift(1)
+    df["low_prev"] = df.groupby("symbol", sort=False)["low"].shift(1)
 
     # Gap (open vs previous close)
     features["tech_gap"] = (
@@ -310,22 +329,26 @@ def _build_gap_features(df: pd.DataFrame) -> pd.DataFrame:
     )
 
     # Gap direction
-    features["tech_gap_up"] = (features["tech_gap"] > 0.01).fillna(False).astype(int)
-    features["tech_gap_down"] = (features["tech_gap"] < -0.01).fillna(False).astype(int)
+    features["tech_gap_up"] = (
+        (features["tech_gap"] > 0.01).fillna(False).astype(int)
+    )
+    features["tech_gap_down"] = (
+        (features["tech_gap"] < -0.01).fillna(False).astype(int)
+    )
 
     # Intraday range
     features["tech_intraday_range"] = (
-        ((df["high"] - df["low"]) / df["open"])
+        ((df["high_prev"] - df["low_prev"]) / df["open"])
         .where(df["open"] > 0)
         .replace([np.inf, -np.inf], np.nan)
         .clip(lower=0, upper=1.0)  # Cap at 100% range
     )
 
     # Close position in daily range
-    range_size = df["high"] - df["low"]
+    range_size_prev = df["high_prev"] - df["low_prev"]
     features["tech_close_position"] = (
-        ((df["close"] - df["low"]) / range_size)
-        .where(range_size > 0)
+        ((df["close_prev"] - df["low_prev"]) / range_size_prev)
+        .where(range_size_prev > 0)
         .replace([np.inf, -np.inf], np.nan)
         .clip(lower=0, upper=1.0)
     )

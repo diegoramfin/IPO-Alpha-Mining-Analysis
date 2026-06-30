@@ -292,10 +292,13 @@ class PaleologoPositionSizer:
                     rolling_vol.mean()
                 )
             else:
-                vol = date_returns.std()
-                volatilities.iloc[date_mask] = (
-                    vol if not np.isnan(vol) else 0.01
-                )
+                # Use median volatility from dates that had enough data,
+                # or a conservative default. Do NOT use current day's returns.
+                if not volatilities.dropna().empty:
+                    fallback_vol = volatilities.median()
+                else:
+                    fallback_vol = 0.02  # Conservative default (2% daily vol)
+                volatilities.iloc[date_mask] = fallback_vol
 
         # Handle edge cases
         volatilities = volatilities.fillna(volatilities.median())

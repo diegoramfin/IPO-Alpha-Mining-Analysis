@@ -54,6 +54,13 @@ The pipeline evaluates 5 production models using walk-forward validation:
 | RandomForest | Ensemble | Robust, feature importance |
 | XGBoost | Ensemble | Performance optimized |
 
+### Leakage-Free Baseline (GradientBoosting)
+
+Walk-forward validation results after removing target leakage:
+- **Sharpe Ratio**: 0.66
+- **Accuracy**: 74.5%
+- **F1 Score**: 0.733
+
 ## 🏗️ Architecture
 
 ### Core Pipeline
@@ -91,7 +98,7 @@ src/
 ├── features/           # Feature engineering
 │   ├── data_pipeline.py        # Main dataset building
 │   ├── sentiment_analysis.py   # FinBERT sentiment features
-│   ├── text_features.py        # Advanced text features (TF-IDF, embeddings)
+│   ├── text_features.py        # Advanced text features (embeddings)
 │   ├── basic_text_features.py  # Basic text processing
 │   ├── market_features.py      # Technical indicators & market data
 │   ├── deal_features.py        # IPO/deal specific features
@@ -119,8 +126,8 @@ Results are saved to `data/runs/compare/<timestamp>/`:
 ## 🔧 Configuration
 
 Key configuration options:
-- **PCA Components**: 95% variance explained
-- **Position Sizing**: Risk parity with 25% max position
+- **PCA Components**: 90% variance explained
+- **Position Sizing**: Risk parity with 30% max position
 - **Optuna Trials**: 3 trials per model (configurable)
 - **Walk-Forward Splits**: 3 temporal validation splits
 

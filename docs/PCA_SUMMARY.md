@@ -48,10 +48,10 @@ PCA reduces dimensionality by projecting features onto principal components that
 ### 3. Experiment Runner: `examples/pca_experiments.py`
 Runs 6 experiments automatically:
 1. Baseline (no PCA)
-2. PCA 95% variance on embeddings
-3. PCA 90% variance on embeddings
+2. PCA 90% variance on embeddings
+3. PCA 85% variance on embeddings
 4. PCA 50 fixed components
-5. PCA 95% with whitening
+5. PCA 90% with whitening
 6. PCA on all features
 
 ### 4. Documentation
@@ -72,7 +72,7 @@ python -m src.models.train_eval
 
 This will:
 - Apply PCA to embeddings (384 → ~80-120 dims)
-- Retain 95% of variance
+- Retain 90% of variance
 - Keep other features unchanged
 - Show detailed diagnostics
 
@@ -99,7 +99,7 @@ Edit `src/models/train_eval.py` (lines 605-611):
 ```python
 # Conservative (recommended)
 pca_config = PCAConfig(
-    n_components=0.95,  # 95% variance
+    n_components=0.90,  # 90% variance
     apply_to_embeddings=True,
     apply_to_all_features=False,
     whiten=False,
@@ -119,8 +119,8 @@ pca_config = None
 ## Expected Results
 
 ### Typical Dimensionality Reduction
-- **PCA 95%**: 384 dims → ~87 dims (77% reduction)
 - **PCA 90%**: 384 dims → ~65 dims (83% reduction)
+- **PCA 85%**: 384 dims → ~50 dims (87% reduction)
 - **PCA 50**: 384 dims → 50 dims (87% reduction)
 
 ### Performance Improvements
@@ -143,9 +143,9 @@ Total features: 420
 
 Applying PCA to 384 embedding features...
   Original dimensions: 384
-  Reduced dimensions: 87
-  Reduction: 77.3%
-  Explained variance: 95.00%
+  Reduced dimensions: 65
+  Reduction: 83.1%
+  Explained variance: 90.00%
 
   Top 10 components explained variance:
     PC 1:  8.45% (cumulative:  8.45%)
@@ -159,13 +159,13 @@ Applying PCA to 384 embedding features...
 
 ### When to Use Each Configuration
 
-**PCA 95% (Default - Recommended)**
+**PCA 90% (Default - Recommended)**
 - Use when: First time trying PCA
-- Reduction: ~77%
+- Reduction: ~83%
 - Risk: Low (preserves most information)
 
-**PCA 90% (Aggressive)**
-- Use when: 95% still too many features
+**PCA 85% (Aggressive)**
+- Use when: 90% still too many features
 - Reduction: ~83%
 - Risk: Medium (loses some information)
 
@@ -222,12 +222,12 @@ Applying PCA to 384 embedding features...
 ## Troubleshooting
 
 **Performance decreased with PCA?**
-- Increase variance threshold (0.95 → 0.98)
+- Increase variance threshold (0.90 → 0.98)
 - Check explained variance (may be too low)
 - Try different configurations
 
 **Not enough reduction?**
-- Lower variance threshold (0.95 → 0.90)
+- Lower variance threshold (0.90 → 0.85)
 - Use fixed components (e.g., 50)
 
 **Training slower with PCA?**

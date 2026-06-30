@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import ast
 import logging
 from pathlib import Path
 
@@ -9,8 +10,8 @@ import numpy as np
 import pandas as pd
 import seaborn as sns
 
-from src.utils.run_manager import RunContext, get_project_root
 from src.models.metrics import calculate_rmse
+from src.utils.run_manager import RunContext, get_project_root
 
 logger = logging.getLogger(__name__)
 sns.set_style("whitegrid")
@@ -85,12 +86,18 @@ def print_class_imbalance(results: pd.DataFrame, df: pd.DataFrame) -> None:
         n_bearish = n_total - n_bullish
         pct_bullish = n_bullish / n_total * 100 if n_total > 0 else 0
         pct_bearish = n_bearish / n_total * 100 if n_total > 0 else 0
-        imbalance_ratio = n_bearish / n_bullish if n_bullish > 0 else float("inf")
+        imbalance_ratio = (
+            n_bearish / n_bullish if n_bullish > 0 else float("inf")
+        )
 
         logger.info(f"\n{split_name.upper()}:")
         logger.info(f"  Total events:        {n_total:>4}")
-        logger.info(f"  Bullish (r_OC > 0):  {n_bullish:>4}  ({pct_bullish:>5.1f}%)")
-        logger.info(f"  Bearish (r_OC ≤ 0):  {n_bearish:>4}  ({pct_bearish:>5.1f}%)")
+        logger.info(
+            f"  Bullish (r_OC > 0):  {n_bullish:>4}  ({pct_bullish:>5.1f}%)"
+        )
+        logger.info(
+            f"  Bearish (r_OC ≤ 0):  {n_bearish:>4}  ({pct_bearish:>5.1f}%)"
+        )
         logger.info(f"  Imbalance ratio:     {imbalance_ratio:>4.2f}:1")
 
 
@@ -122,13 +129,9 @@ def print_model_metrics(results: pd.DataFrame) -> None:
                     "r2_score": "mean",
                     "rmse": "mean",
                     "accuracy": "mean",
-                    "precision": "mean",
-                    "recall": "mean",
-                    "f1_score": "mean",
-                    "TP": "sum",
-                    "TN": "sum",
-                    "FP": "sum",
-                    "FN": "sum",
+                    "precision_weighted": "mean",
+                    "recall_weighted": "mean",
+                    "f1_weighted": "mean",
                 }
             )
             .reset_index()
@@ -142,13 +145,27 @@ def print_model_metrics(results: pd.DataFrame) -> None:
         logger.info("-" * 80)
         logger.info(f"  R² Score:           {row['r2_score']:>8.4f}")
         logger.info(f"  RMSE:               {row['rmse']:>8.4f}")
+        cm_raw = row.get("confusion_matrix")
+        if isinstance(cm_raw, str):
+            try:
+                cm = ast.literal_eval(cm_raw)
+            except (ValueError, SyntaxError):
+                cm = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]
+        elif cm_raw is None or pd.isna(cm_raw):
+            cm = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]
+        else:
+            cm = cm_raw
+        logger.info("  Confusion Matrix (rows=actual, cols=predicted):")
+        logger.info("    Down    Neutral    Up")
+        logger.info(f"    [{cm[0][0]:>3}, {cm[0][1]:>3}, {cm[0][2]:>3}]  Down")
         logger.info(
-            f"  Confusion Matrix:   TP={int(row['TP']):>3}, TN={int(row['TN']):>3}, FP={int(row['FP']):>3}, FN={int(row['FN']):>3}"
+            f"    [{cm[1][0]:>3}, {cm[1][1]:>3}, {cm[1][2]:>3}]  Neutral"
         )
+        logger.info(f"    [{cm[2][0]:>3}, {cm[2][1]:>3}, {cm[2][2]:>3}]  Up")
         logger.info(f"  Accuracy:           {row['accuracy']:>8.3f}")
-        logger.info(f"  Precision:          {row['precision']:>8.3f}")
-        logger.info(f"  Recall:             {row['recall']:>8.3f}")
-        logger.info(f"  F1 Score:           {row['f1_score']:>8.3f}")
+        logger.info(f"  Precision (wtd):    {row['precision_weighted']:>8.3f}")
+        logger.info(f"  Recall (wtd):       {row['recall_weighted']:>8.3f}")
+        logger.info(f"  F1 (wtd):           {row['f1_weighted']:>8.3f}")
         logger.info("")
 
 
@@ -200,7 +217,9 @@ def print_model_comparison(results: pd.DataFrame) -> None:
 
     ml_model = ml_models.iloc[0]
     ml_model_name = ml_model["model"]
-    always_short = test_results[test_results["model"] == "always_short"].iloc[0]
+    always_short = test_results[test_results["model"] == "always_short"].iloc[
+        0
+    ]
 
     logger.info("\n" + "=" * 80)
     logger.info("KEY FINDINGS:")
@@ -209,17 +228,25 @@ def print_model_comparison(results: pd.DataFrame) -> None:
     sharpe_diff = ml_model["sharpe"] - always_short["sharpe"]
     mean_diff = ml_model["mean"] - always_short["mean"]
 
-    logger.info(f"  {ml_model_name} Sharpe vs Always Short:       {sharpe_diff:>+8.4f}")
-    logger.info(f"  {ml_model_name} Mean Return vs Always Short:  {mean_diff:>+8.4f}")
+    logger.info(
+        f"  {ml_model_name} Sharpe vs Always Short:       {sharpe_diff:>+8.4f}"
+    )
+    logger.info(
+        f"  {ml_model_name} Mean Return vs Always Short:  {mean_diff:>+8.4f}"
+    )
 
     if abs(sharpe_diff) < 0.05:
         logger.info(
             f"⚠️  {ml_model_name} provides NO meaningful improvement over 'always short' baseline"
         )
     elif sharpe_diff > 0:
-        logger.info(f"✓ {ml_model_name} slightly outperforms 'always short' baseline")
+        logger.info(
+            f"✓ {ml_model_name} slightly outperforms 'always short' baseline"
+        )
     else:
-        logger.info(f"⚠️  {ml_model_name} underperforms 'always short' baseline")
+        logger.info(
+            f"⚠️  {ml_model_name} underperforms 'always short' baseline"
+        )
 
 
 def print_yearly_analysis(df: pd.DataFrame) -> None:
@@ -256,14 +283,18 @@ def print_volatility_regime_analysis(df: pd.DataFrame) -> None:
     df_vol = df.dropna(subset=["vol20_cc", "r_OC"]).copy()
     vol_median = df_vol["vol20_cc"].median()
 
-    df_vol["regime"] = np.where(df_vol["vol20_cc"] > vol_median, "high_vol", "low_vol")
+    df_vol["regime"] = np.where(
+        df_vol["vol20_cc"] > vol_median, "high_vol", "low_vol"
+    )
 
     regime_stats = (
         df_vol.groupby("regime")["r_OC"].agg(["count", "mean", "std"]).round(4)
     )
 
     logger.info(f"\n  Volatility Median: {vol_median:.4f}")
-    logger.info(f"\n{'Regime':<14} {'N':>6} {'Mean r_OC':>13} {'Std r_OC':>13}")
+    logger.info(
+        f"\n{'Regime':<14} {'N':>6} {'Mean r_OC':>13} {'Std r_OC':>13}"
+    )
     logger.info("-" * 80)
 
     for regime, row in regime_stats.iterrows():
@@ -282,7 +313,14 @@ def create_performance_plots(results: pd.DataFrame, output_dir: Path) -> None:
         # Aggregate across walk-forward splits
         agg_results = (
             results.groupby(["model", "split"])
-            .agg({"mean": "mean", "sharpe": "mean", "hit_rate": "mean", "vol": "mean"})
+            .agg(
+                {
+                    "mean": "mean",
+                    "sharpe": "mean",
+                    "hit_rate": "mean",
+                    "vol": "mean",
+                }
+            )
             .reset_index()
         )
     else:
@@ -296,9 +334,13 @@ def create_performance_plots(results: pd.DataFrame, output_dir: Path) -> None:
     for idx, (metric, title) in enumerate(zip(metrics, titles)):
         ax = axes[idx // 2, idx % 2]
 
-        pivot = agg_results.pivot(index="model", columns="split", values=metric)
+        pivot = agg_results.pivot(
+            index="model", columns="split", values=metric
+        )
         # Only use columns that exist
-        available_cols = [c for c in ["train", "val", "test"] if c in pivot.columns]
+        available_cols = [
+            c for c in ["train", "val", "test"] if c in pivot.columns
+        ]
         if available_cols:
             pivot = pivot[available_cols]
 
@@ -309,7 +351,9 @@ def create_performance_plots(results: pd.DataFrame, output_dir: Path) -> None:
         ax.grid(axis="y", alpha=0.3)
 
         if metric == "hit_rate":
-            ax.axhline(0.5, color="red", linestyle="--", linewidth=1, label="Random")
+            ax.axhline(
+                0.5, color="red", linestyle="--", linewidth=1, label="Random"
+            )
 
     plt.tight_layout()
     plot_path = output_dir / "performance_summary.png"
@@ -330,7 +374,9 @@ def create_cumulative_returns_plot(
     # Dynamically detect ML model name from results
     baseline_models = {"always_long", "always_short", "gap_direction"}
     ml_models = results[~results["model"].isin(baseline_models)]
-    ml_model_name = ml_models["model"].iloc[0] if len(ml_models) > 0 else "Model"
+    ml_model_name = (
+        ml_models["model"].iloc[0] if len(ml_models) > 0 else "Model"
+    )
 
     # Try to load predictions from run folder first, then fallback to processed dir
     if run_folder is not None:
@@ -339,7 +385,9 @@ def create_cumulative_returns_plot(
         pred_path = output_dir.parent / "processed" / "predictions.csv"
 
     if not pred_path.exists():
-        logger.info("  No predictions file found - skipping cumulative returns plot")
+        logger.info(
+            "  No predictions file found - skipping cumulative returns plot"
+        )
         return
 
     predictions = pd.read_csv(pred_path)
@@ -453,7 +501,9 @@ def create_yearly_plots(df: pd.DataFrame, output_dir: Path) -> None:
 
     fig, axes = plt.subplots(1, 2, figsize=(14, 5))
 
-    axes[0].bar(yearly["year"], yearly["r_OC_mean"], alpha=0.7, edgecolor="black")
+    axes[0].bar(
+        yearly["year"], yearly["r_OC_mean"], alpha=0.7, edgecolor="black"
+    )
     axes[0].axhline(0, color="red", linestyle="--", linewidth=1.5)
     axes[0].set_xlabel("Year")
     axes[0].set_ylabel("Mean r_OC")
@@ -479,23 +529,37 @@ def create_yearly_plots(df: pd.DataFrame, output_dir: Path) -> None:
     plt.close()
 
 
-def create_return_distribution_plots(df: pd.DataFrame, output_dir: Path) -> None:
+def create_return_distribution_plots(
+    df: pd.DataFrame, output_dir: Path
+) -> None:
     fig, axes = plt.subplots(1, 2, figsize=(14, 5))
 
     axes[0].hist(df["r_CO"].dropna(), bins=50, alpha=0.7, edgecolor="black")
-    axes[0].axvline(0, color="red", linestyle="--", linewidth=1.5, label="Zero")
+    axes[0].axvline(
+        0, color="red", linestyle="--", linewidth=1.5, label="Zero"
+    )
     axes[0].set_xlabel("r_CO (overnight gap)")
     axes[0].set_ylabel("Frequency")
-    axes[0].set_title("Distribution of Overnight Returns (r_CO)", fontweight="bold")
+    axes[0].set_title(
+        "Distribution of Overnight Returns (r_CO)", fontweight="bold"
+    )
     axes[0].legend()
 
     axes[1].hist(
-        df["r_OC"].dropna(), bins=50, alpha=0.7, edgecolor="black", color="orange"
+        df["r_OC"].dropna(),
+        bins=50,
+        alpha=0.7,
+        edgecolor="black",
+        color="orange",
     )
-    axes[1].axvline(0, color="red", linestyle="--", linewidth=1.5, label="Zero")
+    axes[1].axvline(
+        0, color="red", linestyle="--", linewidth=1.5, label="Zero"
+    )
     axes[1].set_xlabel("r_OC (open-to-close)")
     axes[1].set_ylabel("Frequency")
-    axes[1].set_title("Distribution of Open-to-Close Returns (r_OC)", fontweight="bold")
+    axes[1].set_title(
+        "Distribution of Open-to-Close Returns (r_OC)", fontweight="bold"
+    )
     axes[1].legend()
 
     plt.tight_layout()

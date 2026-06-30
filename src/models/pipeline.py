@@ -7,52 +7,39 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from tabulate import tabulate
-
-from src.utils.run_manager import RunContext, get_project_root
-from src.models.model_factory import (
-    get_model_configs,
-    train_single_model,
-    predict_with_model,
-    EnsembleModel,
-    ModelConfig,
-    OptunaConfig,
-    optimize_model,
-    optimize_threshold,
-)
-from src.models.performance_metrics import (
-    summarize_returns,
-    calculate_confusion_matrix,
-    classification_to_strategy_returns,
-    calculate_accuracy,
-    calculate_f1_score,
-    calculate_precision,
-    calculate_recall,
-)
-from src.models.portfolio_management import (
-    PaleologoPositionSizer,
-    PaleologoConfig,
-    calculate_strategy_returns_with_paleologo,
-    create_paleologo_config,
-)
-from src.models.feature_engineering import FeaturePCAReducer, PCAConfig
-from src.analysis.visualization import plot_single_model_predictions
-from sklearn.ensemble import (
-    HistGradientBoostingClassifier,
-    GradientBoostingClassifier,
-)
+from sklearn.ensemble import (GradientBoostingClassifier,
+                              HistGradientBoostingClassifier)
 from sklearn.preprocessing import StandardScaler
 from sklearn.utils.class_weight import compute_sample_weight
+from tabulate import tabulate
+
+from src.analysis.visualization import plot_single_model_predictions
+from src.models.feature_engineering import FeaturePCAReducer, PCAConfig
+from src.models.model_factory import (EnsembleModel, ModelConfig, OptunaConfig,
+                                      get_model_configs, optimize_model,
+                                      optimize_threshold, predict_with_model,
+                                      train_single_model)
+from src.models.performance_metrics import (calculate_accuracy,
+                                            calculate_confusion_matrix,
+                                            calculate_f1_score,
+                                            calculate_precision,
+                                            calculate_recall,
+                                            classification_to_strategy_returns,
+                                            summarize_returns)
+from src.models.portfolio_management import (
+    PaleologoConfig, PaleologoPositionSizer,
+    calculate_strategy_returns_with_paleologo, create_paleologo_config)
+from src.utils.run_manager import RunContext, get_project_root
 
 logger = logging.getLogger(__name__)
 
 
 def _model_features(df: pd.DataFrame) -> list[str]:
     """Get list of feature columns for model training.
-    
+
     Args:
         df: DataFrame with all features
-        
+
     Returns:
         List of feature column names
     """
@@ -60,7 +47,7 @@ def _model_features(df: pd.DataFrame) -> list[str]:
     exclude_cols = {
         "target_class",
         "r_OC",
-        "r_CO", 
+        "r_CO",
         "r_CC",
         "trading_date",
         "symbol",
@@ -72,64 +59,150 @@ def _model_features(df: pd.DataFrame) -> list[str]:
         "low",
         "volume",
     }
-    
+
     # Get all numeric columns except exclusions
     feature_cols = []
     for col in df.select_dtypes(include=[np.number]).columns:
         if col not in exclude_cols and not col.startswith("Unnamed:"):
             feature_cols.append(col)
-    
+
     return sorted(feature_cols)
 
 
 def _walk_forward_splits(df: pd.DataFrame) -> list[dict]:
     """Generate walk-forward validation splits.
-    
+
     Args:
         df: DataFrame with date column
-        
+
     Returns:
         List of split dictionaries with train/val/test DataFrames
     """
     splits = []
-    
+
     # Sort by date
     df = df.sort_values("trading_date")
-    
-    # Define walk-forward periods (3 splits)
+
+    # Define walk-forward periods (2 splits; the final fold is held out
+    # and returned by _hold_out_split() for final evaluation only).
     # Split 1: 2023H1 train, 2023H2 val, 2024H1 test
-    # Split 2: 2023H2 train, 2024H1 val, 2024H2 test  
-    # Split 3: 2024H1 train, 2024H2 val, 2025H1 test (if available)
-    
+    # Split 2: 2023H2 train, 2024H1 val, 2024H2 test
+    # A 7-day calendar purge gap (~5 trading days) is inserted between
+    # train/val and val/test to prevent temporal leakage.
+
     # Convert dates to datetime if needed
     if not pd.api.types.is_datetime64_any_dtype(df["trading_date"]):
         df["trading_date"] = pd.to_datetime(df["trading_date"])
-    
-    # Define split points
+
+    # Define split points (7-day purge gaps between periods)
     split_dates = [
-        ("2023-01-01", "2023-06-30", "2023-07-01", "2023-12-31", "2024-01-01", "2024-06-30"),
-        ("2023-07-01", "2023-12-31", "2024-01-01", "2024-06-30", "2024-07-01", "2024-12-31"),
-        ("2024-01-01", "2024-06-30", "2024-07-01", "2024-12-31", "2025-01-01", "2025-06-30"),
+        # Split 1: train 2023H1, purge, val 2023H2, purge, test 2024H1
+        (
+            "2023-01-01",
+            "2023-06-30",
+            "2023-07-07",
+            "2023-12-31",
+            "2024-01-07",
+            "2024-06-30",
+        ),
+        # Split 2: train 2023H2, purge, val 2024H1, purge, test 2024H2
+        (
+            "2023-07-01",
+            "2023-12-31",
+            "2024-01-07",
+            "2024-06-30",
+            "2024-07-07",
+            "2024-12-31",
+        ),
     ]
-    
-    for i, (train_start, train_end, val_start, val_end, test_start, test_end) in enumerate(split_dates):
+
+    logger.info(
+        "Walk-forward: 2 splits (with 7-day purge gaps). "
+        "Final fold (2025H1) is locked as hold-out — "
+        "use _hold_out_split() for final evaluation only."
+    )
+
+    for i, (
+        train_start,
+        train_end,
+        val_start,
+        val_end,
+        test_start,
+        test_end,
+    ) in enumerate(split_dates):
         # Filter data for each period
-        train_data = df[(df["trading_date"] >= train_start) & (df["trading_date"] <= train_end)]
-        val_data = df[(df["trading_date"] >= val_start) & (df["trading_date"] <= val_end)]
-        test_data = df[(df["trading_date"] >= test_start) & (df["trading_date"] <= test_end)]
-        
+        train_data = df[
+            (df["trading_date"] >= train_start)
+            & (df["trading_date"] <= train_end)
+        ]
+        val_data = df[
+            (df["trading_date"] >= val_start) & (df["trading_date"] <= val_end)
+        ]
+        test_data = df[
+            (df["trading_date"] >= test_start)
+            & (df["trading_date"] <= test_end)
+        ]
+
         # Skip if not enough data
         if len(train_data) < 50 or len(val_data) < 20 or len(test_data) < 20:
             continue
-            
-        splits.append({
-            "train": train_data,
-            "val": val_data, 
-            "test": test_data,
-            "name": f"WF{i+1}_{train_start[:4]}H{train_start[5:6]}-{val_end[:4]}H{val_end[5:6]}"
-        })
-    
+
+        splits.append(
+            {
+                "train": train_data,
+                "val": val_data,
+                "test": test_data,
+                "name": f"WF{i+1}_{train_start[:4]}H{train_start[5:6]}"
+                f"-{val_end[:4]}H{val_end[5:6]}",
+            }
+        )
+
     return splits
+
+
+def _hold_out_split(df: pd.DataFrame) -> dict | None:
+    """Return the locked hold-out split for final evaluation only.
+
+    Per operator decision 2026-06-29, the final walk-forward fold is the
+    held-out evaluation slice. It must NOT be used during model
+    development or hyperparameter tuning.
+
+    train: 2024-01-01 to 2024-06-30
+    val:   2024-07-07 to 2024-12-31 (7-day purge after train)
+    test:  2025-01-07 to 2025-06-30 (7-day purge after val)
+
+    Args:
+        df: DataFrame with date column
+
+    Returns:
+        Split dictionary with train/val/test DataFrames, or None if any
+        period has insufficient data.
+    """
+    if not pd.api.types.is_datetime64_any_dtype(df["trading_date"]):
+        df["trading_date"] = pd.to_datetime(df["trading_date"])
+
+    train_data = df[
+        (df["trading_date"] >= "2024-01-01")
+        & (df["trading_date"] <= "2024-06-30")
+    ]
+    val_data = df[
+        (df["trading_date"] >= "2024-07-07")
+        & (df["trading_date"] <= "2024-12-31")
+    ]
+    test_data = df[
+        (df["trading_date"] >= "2025-01-07")
+        & (df["trading_date"] <= "2025-06-30")
+    ]
+
+    if len(train_data) < 50 or len(val_data) < 20 or len(test_data) < 20:
+        return None
+
+    return {
+        "train": train_data,
+        "val": val_data,
+        "test": test_data,
+        "name": "HOLDOUT_2024H1-2025H1",
+    }
 
 
 def train_models_walk_forward(
@@ -236,14 +309,18 @@ def train_models_walk_forward(
             X_tr = pca_reducer.fit_transform(X_tr, feats)
             X_va = pca_reducer.transform(X_va, feats)
             X_te = pca_reducer.transform(X_te, feats)
-            logger.info(f"Features after PCA: {X_tr.shape[1]} (from {len(feats)})")
+            logger.info(
+                f"Features after PCA: {X_tr.shape[1]} (from {len(feats)})"
+            )
 
         # Hyperparameter tuning with Optuna
         if optuna_config is not None:
             logger.info("\n=== Hyperparameter Tuning with Optuna ===")
 
             # Compute sample weights for tuning (classification)
-            sample_weights = compute_sample_weight(class_weight="balanced", y=y_tr)
+            sample_weights = compute_sample_weight(
+                class_weight="balanced", y=y_tr
+            )
 
             # Tune each model using centralized function
             for config in configs:
@@ -261,16 +338,24 @@ def train_models_walk_forward(
                     # Update model with tuned params
                     if config.name == "XGBoost":
                         import xgboost as xgb
+
                         config.model = xgb.XGBClassifier(**tuned_params)
                     elif config.name == "GradientBoosting":
-                        config.model = GradientBoostingClassifier(**tuned_params)
+                        config.model = GradientBoostingClassifier(
+                            **tuned_params
+                        )
                     elif config.name == "HistGradientBoosting":
-                        config.model = HistGradientBoostingClassifier(**tuned_params)
+                        config.model = HistGradientBoostingClassifier(
+                            **tuned_params
+                        )
                     elif config.name == "RandomForest":
                         from sklearn.ensemble import RandomForestClassifier
+
                         config.model = RandomForestClassifier(**tuned_params)
                     else:
-                        logger.warning(f"No tuning implementation for {config.name}")
+                        logger.warning(
+                            f"No tuning implementation for {config.name}"
+                        )
 
         # Store trained models for ensemble
         trained_models = {}
@@ -280,7 +365,9 @@ def train_models_walk_forward(
         for config in configs:
             try:
                 # Train model
-                model, calibrator = train_single_model(config, X_tr, y_tr, X_va, y_va)
+                model, calibrator = train_single_model(
+                    config, X_tr, y_tr, X_va, y_va
+                )
 
                 # Store for ensemble
                 trained_models[config.name] = (model, calibrator)
@@ -331,7 +418,9 @@ def train_models_walk_forward(
                             trading_dates=trading_dates,
                             config=position_config,
                         )
-                        sizing_method = f"Paleologo-{position_config.sizing_method}"
+                        sizing_method = (
+                            f"Paleologo-{position_config.sizing_method}"
+                        )
                     else:
                         # Legacy position mapping
                         if threshold == 0:
@@ -373,9 +462,15 @@ def train_models_walk_forward(
                         model_val_sharpes[config.name] = metrics["sharpe"]
 
                     # Add classification metrics
-                    metrics["accuracy"] = calculate_accuracy(y_data, y_pred_series)
-                    metrics["f1_score"] = calculate_f1_score(y_data, y_pred_series)
-                    metrics["precision"] = calculate_precision(y_data, y_pred_series)
+                    metrics["accuracy"] = calculate_accuracy(
+                        y_data, y_pred_series
+                    )
+                    metrics["f1_score"] = calculate_f1_score(
+                        y_data, y_pred_series
+                    )
+                    metrics["precision"] = calculate_precision(
+                        y_data, y_pred_series
+                    )
                     metrics["recall"] = calculate_recall(y_data, y_pred_series)
 
                     # Add confusion matrix
@@ -385,7 +480,11 @@ def train_models_walk_forward(
                     all_results.append(metrics)
 
                     # Store data for plotting (only for test sets)
-                    if save_plots and split_name == "test" and plot_dir is not None:
+                    if (
+                        save_plots
+                        and split_name == "test"
+                        and plot_dir is not None
+                    ):
                         plot_data.append(
                             {
                                 "model_name": config.name,
@@ -419,13 +518,23 @@ def train_models_walk_forward(
 
                 # Add debug info for specific models
                 if config.name == "AdaBoost":
-                    logger.error(f"  ✗ AdaBoost debug - Checking data quality...")
+                    logger.error(
+                        f"  ✗ AdaBoost debug - Checking data quality..."
+                    )
                     if "y_tr" in locals():
-                        logger.error(f"  ✗ y_tr unique values: {np.unique(y_tr)}")
-                        logger.error(f"  ✗ y_tr value counts: {np.bincount(y_tr)}")
+                        logger.error(
+                            f"  ✗ y_tr unique values: {np.unique(y_tr)}"
+                        )
+                        logger.error(
+                            f"  ✗ y_tr value counts: {np.bincount(y_tr)}"
+                        )
                     if "X_tr" in locals():
-                        logger.error(f"  ✗ X_tr contains NaN: {np.isnan(X_tr).any()}")
-                        logger.error(f"  ✗ X_tr contains inf: {np.isinf(X_tr).any()}")
+                        logger.error(
+                            f"  ✗ X_tr contains NaN: {np.isnan(X_tr).any()}"
+                        )
+                        logger.error(
+                            f"  ✗ X_tr contains inf: {np.isinf(X_tr).any()}"
+                        )
                         logger.error(
                             f"  ✗ X_tr variance: {np.var(X_tr, axis=0).mean():.6f}"
                         )
@@ -537,9 +646,15 @@ def train_models_walk_forward(
                     metrics["wf_split"] = split_info["name"]
                     metrics["threshold"] = threshold
                     # Add classification metrics for ensemble
-                    metrics["accuracy"] = calculate_accuracy(y_data, y_pred_series)
-                    metrics["f1_score"] = calculate_f1_score(y_data, y_pred_series)
-                    metrics["precision"] = calculate_precision(y_data, y_pred_series)
+                    metrics["accuracy"] = calculate_accuracy(
+                        y_data, y_pred_series
+                    )
+                    metrics["f1_score"] = calculate_f1_score(
+                        y_data, y_pred_series
+                    )
+                    metrics["precision"] = calculate_precision(
+                        y_data, y_pred_series
+                    )
                     metrics["recall"] = calculate_recall(y_data, y_pred_series)
                     cm = calculate_confusion_matrix(y_data, y_pred_series)
                     metrics.update(cm)
@@ -547,7 +662,11 @@ def train_models_walk_forward(
                     all_results.append(metrics)
 
                     # Store ensemble data for plotting (only for test sets)
-                    if save_plots and split_name == "test" and plot_dir is not None:
+                    if (
+                        save_plots
+                        and split_name == "test"
+                        and plot_dir is not None
+                    ):
                         plot_data.append(
                             {
                                 "model_name": ensemble_name,
@@ -605,8 +724,12 @@ def train_models_walk_forward(
                 y_pred_all = np.concatenate(data["y_pred"])
 
                 # Create plot filename
-                safe_model_name = model_name.replace("/", "_").replace("+", "_")
-                plot_path = plot_dir / f"{safe_model_name}_predictions_vs_actuals.png"
+                safe_model_name = model_name.replace("/", "_").replace(
+                    "+", "_"
+                )
+                plot_path = (
+                    plot_dir / f"{safe_model_name}_predictions_vs_actuals.png"
+                )
 
                 # Generate plot
                 plot_single_model_predictions(
@@ -621,7 +744,9 @@ def train_models_walk_forward(
                 )
 
             except Exception as e:
-                logger.error(f"  ✗ Failed to generate plot for {model_name}: {e}")
+                logger.error(
+                    f"  ✗ Failed to generate plot for {model_name}: {e}"
+                )
 
         logger.info(f"Plot generation complete. Plots saved to: {plot_dir}")
 
@@ -656,11 +781,15 @@ def train_models_walk_forward(
         .round(4)
     )
 
-    logger.info("\nTest Set Performance (averaged across walk-forward splits):")
+    logger.info(
+        "\nTest Set Performance (averaged across walk-forward splits):"
+    )
 
     # Check if we have test results
     if "test" not in summary.index.get_level_values("split"):
-        logger.warning("No test results available - all models may have failed")
+        logger.warning(
+            "No test results available - all models may have failed"
+        )
         test_summary = pd.DataFrame()
     else:
         test_summary = summary.loc[(slice(None), "test"), :].droplevel("split")
@@ -733,42 +862,51 @@ def main() -> None:
     """Main function to run the multi-model training pipeline."""
     try:
         logger.info("Starting multi-model training pipeline...")
-        
+
         # Load dataset
-        dataset_path = get_project_root() / "data" / "processed" / "dataset_news_days.csv.gz"
+        dataset_path = (
+            get_project_root()
+            / "data"
+            / "processed"
+            / "dataset_news_days.csv.gz"
+        )
         if not dataset_path.exists():
             raise FileNotFoundError(
                 f"Dataset not found at {dataset_path}. "
                 "Run: python -m src.features.data_pipeline"
             )
-        
+
         logger.info(f"Loading dataset from {dataset_path}")
         df = pd.read_csv(dataset_path)
-        logger.info(f"Dataset loaded: {len(df)} rows, {len(df.columns)} columns")
-        
+        logger.info(
+            f"Dataset loaded: {len(df)} rows, {len(df.columns)} columns"
+        )
+
         # Validate dataset
         required_cols = {"target_class", "r_OC"}
         missing_cols = required_cols - set(df.columns)
         if missing_cols:
             raise ValueError(f"Missing required columns: {missing_cols}")
-        
+
         # Check for date column (may be named differently)
-        date_cols = [col for col in df.columns if 'date' in col.lower()]
+        date_cols = [col for col in df.columns if "date" in col.lower()]
         if not date_cols:
-            logger.warning("No date column found, using index for temporal splitting")
+            logger.warning(
+                "No date column found, using index for temporal splitting"
+            )
             df = df.reset_index()
-            if 'index' in df.columns:
-                df = df.rename(columns={'index': 'trading_date'})
+            if "index" in df.columns:
+                df = df.rename(columns={"index": "trading_date"})
         else:
             # Standardize date column name
             date_col = date_cols[0]
-            if date_col != 'trading_date':
-                df = df.rename(columns={date_col: 'trading_date'})
-        
+            if date_col != "trading_date":
+                df = df.rename(columns={date_col: "trading_date"})
+
         # Set up run context
         with RunContext("compare") as run:
             logger.info(f"Run folder: {run.run_folder}")
-            
+
             # Configure PCA
             pca_config = PCAConfig(
                 n_components=0.95,
@@ -812,20 +950,24 @@ def main() -> None:
             results_path = run.get_output_path("multi_model_comparison.csv")
             results.to_csv(results_path, index=False)
             logger.info(f"Results saved to: {results_path}")
-            
+
             # Log summary
             logger.info("\n=== Pipeline Summary ===")
-            logger.info(f"Total models evaluated: {results['model'].nunique()}")
+            logger.info(
+                f"Total models evaluated: {results['model'].nunique()}"
+            )
             logger.info(f"Total splits: {results['wf_split'].nunique()}")
-            
+
             # Show best performing model
             test_results = results[results["split"] == "test"]
             if not test_results.empty:
                 best_model = test_results.loc[test_results["sharpe"].idxmax()]
-                logger.info(f"Best model: {best_model['model']} (Sharpe: {best_model['sharpe']:.3f})")
-            
+                logger.info(
+                    f"Best model: {best_model['model']} (Sharpe: {best_model['sharpe']:.3f})"
+                )
+
             logger.info("✅ Pipeline completed successfully!")
-            
+
     except Exception as e:
         logger.error(f"❌ Pipeline failed: {e}")
         logger.error("Check the logs above for details")

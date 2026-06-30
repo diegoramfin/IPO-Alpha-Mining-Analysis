@@ -8,7 +8,7 @@ import pytest
 
 from src.models.portfolio_management import (
     PaleologoConfig, PaleologoPositionSizer,
-    calculate_strategy_returns_with_paleologo)
+    calculate_strategy_returns_with_paleologo, create_paleologo_config)
 
 
 class TestPositionSizing:
@@ -247,14 +247,15 @@ class TestPositionSizing:
 
 def test_create_paleologo_sizer() -> None:
     """Test factory function for creating position sizer."""
-    sizer = create_paleologo_sizer(
-        min_confidence=0.6, max_position=0.2, target_exposure=0.8
+    config = create_paleologo_config(
+        min_confidence=0.6, max_position_size=0.2, target_leverage=0.8
     )
+    sizer = PaleologoPositionSizer(config)
 
     assert isinstance(sizer, PaleologoPositionSizer)
     assert sizer.config.min_confidence_threshold == 0.6
     assert sizer.config.max_position_size == 0.2
-    assert sizer.config.target_daily_exposure == 0.8
+    assert sizer.config.target_leverage == 0.8
 
 
 if __name__ == "__main__":

@@ -6,15 +6,11 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from src.features.basic_text_features import (
-    build_structured_text_features,
-    extract_offering_price,
-)
-from src.features.text_features import build_all_advanced_features
+from src.features.basic_text_features import (build_all_advanced_features,
+                                              build_structured_text_features,
+                                              extract_offering_price)
+from src.features.deal_features import build_offering_discount_features
 from src.features.market_features import build_technical_features
-from src.features.deal_features import (
-    build_offering_discount_features,
-)
 from src.utils.io import discover_raw_paths, read_offerings, read_prices
 from src.utils.market_time import ensure_ny_tz, session_bounds_for_trading_day
 
@@ -41,7 +37,12 @@ def _create_direction_bins(r_OC: float) -> int:
 def _build_symbol_calendar(df_prices: pd.DataFrame) -> dict[str, pd.DataFrame]:
     cal: dict[str, pd.DataFrame] = {}
     for sym, g in df_prices.groupby("symbol", sort=False):
-        g2 = g[["date"]].drop_duplicates().sort_values("date").reset_index(drop=True)
+        g2 = (
+            g[["date"]]
+            .drop_duplicates()
+            .sort_values("date")
+            .reset_index(drop=True)
+        )
         g2["prev_trading_date"] = g2["date"].shift(1)
         cal[sym] = g2
     return cal
@@ -105,8 +106,12 @@ def _align_news_to_trading_day(
         )
 
     if dropped_news_count > 0:
-        logger.info(f"Total news items dropped (no calendar): {dropped_news_count}")
-    logger.info(f"Successfully aligned {final_count} news items to trading days")
+        logger.info(
+            f"Total news items dropped (no calendar): {dropped_news_count}"
+        )
+    logger.info(
+        f"Successfully aligned {final_count} news items to trading days"
+    )
 
     return out
 
@@ -119,7 +124,9 @@ def _filter_overnight_window(df_aligned: pd.DataFrame) -> pd.DataFrame:
     """
     df = df_aligned.copy()
     initial_count = len(df)
-    unique_days = df[["symbol", "trading_date", "prev_trading_date"]].drop_duplicates()
+    unique_days = df[
+        ["symbol", "trading_date", "prev_trading_date"]
+    ].drop_duplicates()
     unique_days = unique_days.copy()
     unique_days["market_open"] = unique_days.apply(
         lambda r: session_bounds_for_trading_day(
@@ -140,7 +147,9 @@ def _filter_overnight_window(df_aligned: pd.DataFrame) -> pd.DataFrame:
         how="left",
     )
 
-    mask = (df["timestamp"] > df["prev_close"]) & (df["timestamp"] < df["market_open"])
+    mask = (df["timestamp"] > df["prev_close"]) & (
+        df["timestamp"] < df["market_open"]
+    )
     df = df.loc[mask].copy()
     final_count = len(df)
 
@@ -204,17 +213,17 @@ def _aggregate_news(df_news_overnight: pd.DataFrame) -> pd.DataFrame:
     tf["tf_offering_price"] = offering_prices
     logger.info(f"  Added offering price extraction feature")
 
-    # Advanced text features (semantic embeddings, clustering, complexity, entities, TF-IDF)
-    # All features enabled - PCA will handle dimensionality reduction
-    # Similarity features RE-ENABLED for multi-model comparison testing
-    # (They hurt ElasticNet but may help tree-based or other models)
+    # Advanced text features (embeddings, sentiment, complexity, entities)
+    # Leakage-prone features (TF-IDF, clustering, prototypes, temporal
+    # novelty) disabled — they fit on the full dataset and invalidate
+    # walk-forward validation. See WO-016.
     advanced_tf = build_all_advanced_features(
         df_news_overnight,
-        include_tfidf=True,  # Now enabled - PCA will reduce dimensions
-        include_embeddings=True,
-        include_clustering=True,
-        include_prototypes=True,  # RE-ENABLED for testing with other models
-        include_temporal_novelty=True,  # RE-ENABLED for testing with other models
+        include_tfidf=False,  # Removed: fitted on full dataset (leakage)
+        include_embeddings=True,  # Safe: pre-trained model, no fitting
+        include_clustering=False,  # Removed: fitted on full dataset (leakage)
+        include_prototypes=False,  # Removed: depends on K-Means (leakage)
+        include_temporal_novelty=False,  # Removed: uses future data (leakage)
     )
     logger.info(f"  Built {len(advanced_tf.columns)} advanced text features")
 
@@ -234,23 +243,13 @@ def _aggregate_news(df_news_overnight: pd.DataFrame) -> pd.DataFrame:
 
     # Identify feature types for proper aggregation
     embedding_cols = [c for c in agg_cols if c.startswith("emb_")]
-    cluster_sentiment_cols = [
-        c
-        for c in agg_cols
-        if c.startswith("cluster_sentiment_") or c.startswith("cluster_is_")
-    ]
-    cluster_onehot_cols = [
-        c
-        for c in agg_cols
-        if c.startswith("cluster_")
-        and c not in cluster_sentiment_cols
-        and c != "cluster_id"
-    ]
 
     # Prototypical scenario similarity features (continuous - use mean)
     proto_sim_cols = [c for c in agg_cols if c.startswith("proto_sim_")]
     proto_stat_cols = [
-        c for c in agg_cols if c.startswith("proto_") and c not in proto_sim_cols
+        c
+        for c in agg_cols
+        if c.startswith("proto_") and c not in proto_sim_cols
     ]
 
     # Temporal novelty features (continuous - use mean for most, max for some)
@@ -270,7 +269,6 @@ def _aggregate_news(df_news_overnight: pd.DataFrame) -> pd.DataFrame:
     # Remaining columns (counts, binary features)
     continuous_cols = (
         embedding_cols
-        + cluster_sentiment_cols
         + proto_sim_cols
         + proto_stat_cols
         + temporal_continuous_cols
@@ -279,7 +277,6 @@ def _aggregate_news(df_news_overnight: pd.DataFrame) -> pd.DataFrame:
         c
         for c in agg_cols
         if c not in continuous_cols
-        and c not in cluster_onehot_cols
         and c not in temporal_binary_cols
         and c != "cluster_id"
         and c != "proto_best_match_id"
@@ -288,7 +285,7 @@ def _aggregate_news(df_news_overnight: pd.DataFrame) -> pd.DataFrame:
     # Aggregate with appropriate methods
     out_parts = []
 
-    # Mean for continuous features (embeddings, cluster sentiment)
+    # Mean for continuous features (embeddings, prototypes, temporal)
     if continuous_cols:
         continuous_agg = grouped[continuous_cols].mean().reset_index()
         out_parts.append(continuous_agg)
@@ -297,11 +294,6 @@ def _aggregate_news(df_news_overnight: pd.DataFrame) -> pd.DataFrame:
     if count_cols:
         count_agg = grouped[count_cols].sum().reset_index()
         out_parts.append(count_agg)
-
-    # Max for one-hot cluster features (any headline in cluster)
-    if cluster_onehot_cols:
-        cluster_agg = grouped[cluster_onehot_cols].max().reset_index()
-        out_parts.append(cluster_agg)
 
     # Max for temporal binary features (any headline with high novelty, etc.)
     if temporal_binary_cols:
@@ -398,19 +390,27 @@ def build_dataset(
     df = df.drop(columns=["date"], errors="ignore")
 
     # Log returns require strictly positive prices.
-    df = df[(df["open"] > 0) & (df["close"] > 0) & (df["close_prev"] > 0)].copy()
+    df = df[
+        (df["open"] > 0) & (df["close"] > 0) & (df["close_prev"] > 0)
+    ].copy()
 
     df["r_CO"] = np.log(
         df["open"] / df["close_prev"]
     )  # Gap return (observable at open)
-    df["r_OC"] = np.log(df["close"] / df["open"])  # Intraday return (target - old)
-    df["r_CC"] = np.log(df["close"] / df["close_prev"])  # Total return (target - new)
+    df["r_OC"] = np.log(
+        df["close"] / df["open"]
+    )  # Intraday return (target - old)
+    df["r_CC"] = np.log(
+        df["close"] / df["close_prev"]
+    )  # Total return (target - new)
     df["abs_r_CO"] = df["r_CO"].abs()
 
     # 3-Class Direction Classification Target
     logger.info("Building 3-class direction target...")
     df["target_class"] = df["r_OC"].apply(_create_direction_bins)
-    logger.info(f"Class distribution: {df['target_class'].value_counts().to_dict()}")
+    logger.info(
+        f"Class distribution: {df['target_class'].value_counts().to_dict()}"
+    )
 
     # Relative/Normalized Features - normalize by symbol's historical volatility
     logger.info("Building relative and normalized features...")
@@ -427,7 +427,9 @@ def build_dataset(
 
     # Sentiment relative to headline count
     if "sentiment_net" in df.columns:
-        df["sentiment_per_headline"] = df["sentiment_net"] / (df["num_headlines"] + 1)
+        df["sentiment_per_headline"] = df["sentiment_net"] / (
+            df["num_headlines"] + 1
+        )
 
     # Interaction Features - capture feature combinations
     logger.info("Building interaction features...")
@@ -460,7 +462,9 @@ def build_dataset(
 
     # Time since last offering for this symbol
     df = df.sort_values(["symbol", "trading_date"])
-    df["days_since_last_offering"] = df.groupby("symbol")["trading_date"].diff().dt.days
+    df["days_since_last_offering"] = (
+        df.groupby("symbol")["trading_date"].diff().dt.days
+    )
     df["days_since_last_offering"] = df["days_since_last_offering"].fillna(
         365
     )  # First offering = 365 days
@@ -470,7 +474,9 @@ def build_dataset(
 
     output_dir.mkdir(parents=True, exist_ok=True)
     df.to_csv(output_dir / "dataset_news_days.csv.gz", index=False)
-    df_overnight.to_csv(output_dir / "news_overnight_filtered.csv.gz", index=False)
+    df_overnight.to_csv(
+        output_dir / "news_overnight_filtered.csv.gz", index=False
+    )
 
     logger.info(f"Final dataset: {len(df)} news-days with features")
     logger.info(f"Saved to {output_dir / 'dataset_news_days.csv.gz'}")

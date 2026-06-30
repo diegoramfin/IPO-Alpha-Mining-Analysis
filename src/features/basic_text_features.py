@@ -1009,6 +1009,25 @@ def build_all_advanced_features(
     """
     logger.info("Building advanced text features")
 
+    # Warn if leakage-prone features are enabled. These fit on the full
+    # dataset (or use future data) and invalidate walk-forward validation.
+    # Keep the functions for a future fit-on-train refactor (WO-016).
+    if include_tfidf:
+        logger.warning(
+            "TF-IDF is enabled — fits on full dataset, causes leakage. "
+            "Set include_tfidf=False for leak-free runs."
+        )
+    if include_clustering:
+        logger.warning(
+            "K-Means clustering is enabled — fits on full dataset, "
+            "causes leakage. Set include_clustering=False."
+        )
+    if include_temporal_novelty:
+        logger.warning(
+            "Temporal novelty is enabled — uses future data, causes "
+            "leakage. Set include_temporal_novelty=False."
+        )
+
     features = []
     embeddings_array = None
 

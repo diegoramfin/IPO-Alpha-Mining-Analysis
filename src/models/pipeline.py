@@ -516,29 +516,6 @@ def train_models_walk_forward(
                     f"y_tr={y_tr.shape if 'y_tr' in locals() else 'N/A'}"
                 )
 
-                # Add debug info for specific models
-                if config.name == "AdaBoost":
-                    logger.error(
-                        f"  ✗ AdaBoost debug - Checking data quality..."
-                    )
-                    if "y_tr" in locals():
-                        logger.error(
-                            f"  ✗ y_tr unique values: {np.unique(y_tr)}"
-                        )
-                        logger.error(
-                            f"  ✗ y_tr value counts: {np.bincount(y_tr)}"
-                        )
-                    if "X_tr" in locals():
-                        logger.error(
-                            f"  ✗ X_tr contains NaN: {np.isnan(X_tr).any()}"
-                        )
-                        logger.error(
-                            f"  ✗ X_tr contains inf: {np.isinf(X_tr).any()}"
-                        )
-                        logger.error(
-                            f"  ✗ X_tr variance: {np.var(X_tr, axis=0).mean():.6f}"
-                        )
-
                 # Add failed result to maintain consistency
                 failed_metrics = {
                     "split": split_name,

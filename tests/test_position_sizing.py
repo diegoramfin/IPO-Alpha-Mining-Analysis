@@ -56,7 +56,7 @@ class TestPositionSizing:
         self.config = PaleologoConfig(
             min_confidence_threshold=0.4,  # Lower for test data
             max_position_size=0.5,
-            target_daily_exposure=1.0,
+            target_leverage=1.0,
         )
 
         self.sizer = PaleologoPositionSizer(self.config)
@@ -151,9 +151,7 @@ class TestPositionSizing:
         for date in dates:
             date_mask = trading_dates == date
             daily_exposure = normalized[date_mask].abs().sum()
-            assert (
-                abs(daily_exposure - self.config.target_daily_exposure) < 1e-6
-            )
+            assert abs(daily_exposure - self.config.target_leverage) < 1e-6
 
     def test_full_position_sizing_pipeline(self) -> None:
         """Test complete position sizing pipeline."""
@@ -235,8 +233,8 @@ class TestPositionSizing:
 
             # Allow small tolerance for numerical precision
             assert (
-                abs(daily_exposure - self.config.target_daily_exposure) < 1e-6
-            ), f"Date {date}: exposure {daily_exposure:.6f} != target {self.config.target_daily_exposure}"
+                abs(daily_exposure - self.config.target_leverage) < 1e-6
+            ), f"Date {date}: exposure {daily_exposure:.6f} != target {self.config.target_leverage}"
 
             # Check individual position limits
             assert (

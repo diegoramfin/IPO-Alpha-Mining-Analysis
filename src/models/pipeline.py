@@ -918,7 +918,7 @@ def main() -> None:
                 use_position_sizing=True,  # Enable Paleologo position sizing
                 position_config=create_paleologo_config(
                     sizing_method="risk_parity",  # Paleologo's preferred method
-                    max_position_size=0.25,  # Conservative 25% max position
+                    max_position_size=0.30,  # 30% max position (operator decision)
                     target_leverage=1.0,
                 ),
             )

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 import traceback
 import warnings
 from dataclasses import dataclass
@@ -1116,3 +1117,105 @@ def build_all_advanced_features(
     logger.info(f"Total advanced features: {len(result.columns)}")
 
     return result
+
+
+def build_structured_text_features(df_news: pd.DataFrame) -> pd.DataFrame:
+    """Build structured binary text features from news headlines and bodies.
+
+    Extracts binary indicators for offering-related language patterns
+    commonly found in offering news announcements (e.g. pricing language,
+    discount language, intention/completion wording).
+
+    Args:
+        df_news: DataFrame with 'headline' and 'body' columns
+
+    Returns:
+        DataFrame with binary text feature columns (same index as input)
+    """
+    features = pd.DataFrame(index=df_news.index)
+
+    # Combine headline and body for text analysis
+    text = (
+        df_news["headline"].fillna("").astype(str)
+        + " "
+        + df_news["body"].fillna("").astype(str)
+    ).str.lower()
+
+    # Offering language: mentions of offering, issuance, sale, placement
+    offering_pattern = r"offering|issuance|issue|sale|sell|placement|fund"
+    features["tf_has_offering_language"] = text.str.contains(
+        offering_pattern, regex=True
+    ).astype(int)
+
+    # Pricing language: mentions of price, pricing, priced at, $ amounts
+    pricing_pattern = r"pric|\$\d|at \$|per share"
+    features["tf_has_pricing_language"] = text.str.contains(
+        pricing_pattern, regex=True
+    ).astype(int)
+
+    # Discount language: mentions of discount, below, premium
+    discount_pattern = r"discount|below|premium|underprice"
+    features["tf_has_discount_language"] = text.str.contains(
+        discount_pattern, regex=True
+    ).astype(int)
+
+    # Size mentioned: mentions of dollar amounts or share counts
+    size_pattern = r"\$\d|million|billion|shares|common stock"
+    features["tf_has_size_mentioned"] = text.str.contains(
+        size_pattern, regex=True
+    ).astype(int)
+
+    # Intention wording: plans to, intends to, proposes, expects to
+    intention_pattern = r"plans to|intends to|proposes|expects to|aim"
+    features["tf_intention_wording"] = text.str.contains(
+        intention_pattern, regex=True
+    ).astype(int)
+
+    # Completion wording: announces, closes, completes, prices
+    completion_pattern = r"announces|closes|completes|prices|priced"
+    features["tf_completion_wording"] = text.str.contains(
+        completion_pattern, regex=True
+    ).astype(int)
+
+    return features
+
+
+def extract_offering_price(df_news: pd.DataFrame) -> pd.Series:
+    """Extract offering price from news text.
+
+    Looks for patterns like '$1.35/share', 'at $4.50 per share', or
+    '$0.021 Per Share'. Returns the first plausible price (between
+    $0.01 and $1000) found in the combined headline + body text.
+
+    Args:
+        df_news: DataFrame with 'headline' and 'body' columns
+
+    Returns:
+        Series of offering prices (float), NaN if not found
+    """
+    text = (
+        df_news["headline"].fillna("").astype(str)
+        + " "
+        + df_news["body"].fillna("").astype(str)
+    )
+
+    prices = pd.Series(np.nan, index=df_news.index, dtype=float)
+
+    # Pattern: $X.XX followed by /share or per share (case-insensitive).
+    # Handles "$1.35/ Share", "$5.46/Share", "$0.021 Per Share", etc.
+    # Requiring "share" nearby avoids matching deal sizes (e.g. "$4.8M").
+    price_pattern = r"\$([0-9]+(?:\.[0-9]+)?)\s*(?:/|per)?\s*share"
+
+    for idx, txt in text.items():
+        if not txt:
+            continue
+        matches = re.findall(price_pattern, txt, re.IGNORECASE)
+        if matches:
+            # Take the first reasonable price (between $0.01 and $1000)
+            for m in matches:
+                price = float(m)
+                if 0.01 <= price <= 1000.0:
+                    prices.loc[idx] = price
+                    break
+
+    return prices

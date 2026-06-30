@@ -44,3 +44,15 @@ new line (do not edit the old line).
 2026-06-29 | page-update | Sentiment Analysis entity — WO-012 resolved (cluster sentiment placeholders removed)
 2026-06-29 | page-update | Portfolio Management entity — max-position 30% decision recorded
 2026-06-29 | reconcile | Wave 1 complete: WO-004, WO-005, WO-012 resolved; 2 new WOs opened (013 venv, 014 flake8 hygiene)
+2026-06-29 | verify | quant-dev + quant-analyst verifiers dispatched; found 5 critical + 6 high + 7 medium issues
+2026-06-29 | page-update | Deal Features entity — WO-015 resolved (10 rolling .shift(1) fixes)
+2026-06-29 | page-update | Portfolio Management entity — WO-017 resolved (volatility .shift(1) fix)
+2026-06-29 | page-update | Performance Metrics entity — WO-018 resolved (3-class CM + Sharpe fallback)
+2026-06-29 | reconcile | Wave 2 batch 1 complete: WO-015, WO-017, WO-018, WO-019 resolved; 2 follow-ups (021, 022)
+2026-06-29 | decision-record | Feature leakage fix: remove TF-IDF/K-Means/temporal novelty (operator decision)
+2026-06-30 | page-update | Walk-Forward Validation concept — WO-001 resolved (hold-out + purge gaps)
+2026-06-30 | page-update | Performance Metrics entity — WO-018 + WO-021 resolved (3-class CM)
+2026-06-30 | reconcile | Wave 3 complete: WO-001, WO-020, WO-021, WO-022, WO-023 resolved
+2026-06-30 | page-update | Data Pipeline entity — WO-025 resolved (reconstructed missing functions)
+2026-06-30 | page-update | Deal Features entity — WO-027 resolved (intraday_gap target leakage removed)
+2026-06-30 | milestone | WO-003 LEAKAGE-FREE BASELINE ESTABLISHED: GradientBoosting Sharpe 0.66, Acc 74.5%, F1 0.733. Tree model accuracy dropped from 99.5% to 68-75% after removing intraday_gap target leakage. This is the real predictive power.

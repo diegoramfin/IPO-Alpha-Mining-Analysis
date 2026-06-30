@@ -4,25 +4,24 @@ Tests FinBERT configuration, analyzer class, feature extraction,
 and hybrid sentiment analysis with comprehensive error handling.
 """
 
-import pytest
-import pandas as pd
-import numpy as np
-from pathlib import Path
 import sys
 import unittest
-from unittest.mock import Mock, patch, MagicMock
+from pathlib import Path
+from unittest.mock import MagicMock, Mock, patch
+
+import numpy as np
+import pandas as pd
+import pytest
 import torch
 
 # Add src directory to path for imports
 sys.path.append(str(Path(__file__).parent.parent / "src"))
 
+from src.features.basic_text_features import build_hybrid_sentiment_features
 # Import FinBERT modules
-from src.features.finbert_sentiment import (
-    FinBERTConfig,
-    FinBERTSentimentAnalyzer,
-    build_finbert_sentiment_features,
-)
-from src.features.advanced_text_features import build_hybrid_sentiment_features
+from src.features.finbert_sentiment import (FinBERTConfig,
+                                            FinBERTSentimentAnalyzer,
+                                            build_finbert_sentiment_features)
 
 
 class TestFinBERTConfig(unittest.TestCase):
@@ -286,7 +285,9 @@ class TestFinBERTFeatureExtraction(unittest.TestCase):
         """Test FinBERT feature extraction failure handling."""
         mock_analyzer = Mock()
         mock_analyzer_class.return_value = mock_analyzer
-        mock_analyzer.analyze_sentiment.side_effect = Exception("Analysis failed")
+        mock_analyzer.analyze_sentiment.side_effect = Exception(
+            "Analysis failed"
+        )
 
         result = build_finbert_sentiment_features(self.sample_news)
 
@@ -313,7 +314,7 @@ class TestHybridSentimentFeatures(unittest.TestCase):
             }
         )
 
-    @patch("src.features.advanced_text_features.build_finbert_sentiment_features")
+    @patch("src.features.basic_text_features.build_finbert_sentiment_features")
     def test_build_hybrid_features_success(self, mock_finbert):
         """Test successful hybrid feature extraction."""
         # Mock FinBERT results
@@ -339,7 +340,7 @@ class TestHybridSentimentFeatures(unittest.TestCase):
         assert result["sentiment_agreement"].iloc[0] == 1
         assert result["sentiment_agreement"].iloc[1] == 1
 
-    @patch("src.features.advanced_text_features.build_finbert_sentiment_features")
+    @patch("src.features.basic_text_features.build_finbert_sentiment_features")
     def test_build_hybrid_features_disagreement(self, mock_finbert):
         """Test hybrid feature extraction with disagreement."""
         # Mock FinBERT results (opposite of lexicon)
@@ -360,7 +361,7 @@ class TestHybridSentimentFeatures(unittest.TestCase):
         assert result["sentiment_agreement"].iloc[0] == 0
         assert result["sentiment_agreement"].iloc[1] == 0
 
-    @patch("src.features.advanced_text_features.build_finbert_sentiment_features")
+    @patch("src.features.basic_text_features.build_finbert_sentiment_features")
     def test_build_hybrid_features_finbert_failure(self, mock_finbert):
         """Test hybrid feature extraction with FinBERT failure."""
         mock_finbert.side_effect = Exception("FinBERT failed")
@@ -444,10 +445,14 @@ class TestIntegration(unittest.TestCase):
         ]
 
         for feature in expected_lexicon_features:
-            assert feature in result.columns, f"Missing lexicon feature: {feature}"
+            assert (
+                feature in result.columns
+            ), f"Missing lexicon feature: {feature}"
 
         for feature in expected_finbert_features:
-            assert feature in result.columns, f"Missing FinBERT feature: {feature}"
+            assert (
+                feature in result.columns
+            ), f"Missing FinBERT feature: {feature}"
 
         # Verify agreement analysis
         assert "sentiment_agreement" in result.columns

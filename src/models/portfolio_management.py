@@ -45,7 +45,9 @@ class PaleologoConfig:
     max_vol_scaling: float = 2.0  # Max volatility adjustment factor
 
     # Mean-variance parameters
-    variance_shrinkage: float = 0.75  # Shrinkage factor for variance estimation
+    variance_shrinkage: float = (
+        0.75  # Shrinkage factor for variance estimation
+    )
     use_factor_model: bool = False  # Use factor risk model if available
 
 
@@ -82,7 +84,9 @@ class PaleologoPositionSizer:
         alpha_signals = self._predictions_to_alpha(predictions, probabilities)
 
         # Step 2: Apply confidence filtering
-        confidence_scores = self._extract_confidence(probabilities, predictions)
+        confidence_scores = self._extract_confidence(
+            probabilities, predictions
+        )
         valid_signals = alpha_signals * (
             confidence_scores >= self.config.min_confidence_threshold
         )
@@ -91,19 +95,25 @@ class PaleologoPositionSizer:
         if self.config.sizing_method == "proportional":
             positions = self._proportional_sizing(valid_signals)
         elif self.config.sizing_method == "risk_parity":
-            positions = self._risk_parity_sizing(valid_signals, returns, trading_dates)
+            positions = self._risk_parity_sizing(
+                valid_signals, returns, trading_dates
+            )
         elif self.config.sizing_method == "mean_variance":
             positions = self._mean_variance_sizing(
                 valid_signals, returns, trading_dates
             )
         else:
-            raise ValueError(f"Unknown sizing method: {self.config.sizing_method}")
+            raise ValueError(
+                f"Unknown sizing method: {self.config.sizing_method}"
+            )
 
         # Step 4: Apply position limits and normalization
         positions = self._apply_position_limits(positions)
         positions = self._normalize_portfolio(positions, trading_dates)
 
-        logger.info(f"Generated {len(positions)} positions using Paleologo heuristics")
+        logger.info(
+            f"Generated {len(positions)} positions using Paleologo heuristics"
+        )
         return positions
 
     def _predictions_to_alpha(
@@ -126,7 +136,10 @@ class PaleologoPositionSizer:
         if self.config.confidence_scaling and probabilities is not None:
             for idx in predictions.index:
                 pred = predictions.loc[idx]
-                if pred in probabilities.columns and idx in probabilities.index:
+                if (
+                    pred in probabilities.columns
+                    and idx in probabilities.index
+                ):
                     prob = probabilities.loc[idx, pred]
                     # Scale alpha by confidence strength
                     alpha_signals.loc[idx] *= prob
@@ -140,7 +153,10 @@ class PaleologoPositionSizer:
         confidence = pd.Series(index=predictions.index, dtype=float)
 
         for i, (idx, pred_class) in enumerate(predictions.items()):
-            if pred_class in probabilities.columns and idx in probabilities.index:
+            if (
+                pred_class in probabilities.columns
+                and idx in probabilities.index
+            ):
                 confidence.iloc[i] = probabilities.loc[idx, pred_class]
             else:
                 confidence.iloc[i] = 0.5  # Default confidence
@@ -221,10 +237,16 @@ class PaleologoPositionSizer:
             date_returns = returns[date_mask]
 
             if len(date_returns) >= self.config.volatility_lookback:
-                rolling_vol = date_returns.rolling(
-                    window=self.config.volatility_lookback
-                ).std()
-                volatilities[date_mask] = rolling_vol.fillna(rolling_vol.mean())
+                rolling_vol = (
+                    date_returns.rolling(
+                        window=self.config.volatility_lookback
+                    )
+                    .std()
+                    .shift(1)
+                )
+                volatilities[date_mask] = rolling_vol.fillna(
+                    rolling_vol.mean()
+                )
             else:
                 vol = date_returns.std()
                 volatilities[date_mask] = vol if not np.isnan(vol) else 0.01

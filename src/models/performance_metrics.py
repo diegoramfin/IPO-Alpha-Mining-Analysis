@@ -1,20 +1,14 @@
 from __future__ import annotations
 
 import logging
+
 import numpy as np
 import pandas as pd
-from sklearn.metrics import (
-    r2_score,
-    confusion_matrix,
-    mean_squared_error,
-    mean_absolute_error,
-    accuracy_score,
-    f1_score,
-    precision_score,
-    recall_score,
-    classification_report,
-)
 from scipy.stats import spearmanr
+from sklearn.metrics import accuracy_score, classification_report
+from sklearn.metrics import confusion_matrix as sklearn_confusion_matrix
+from sklearn.metrics import (f1_score, mean_absolute_error, mean_squared_error,
+                             precision_score, r2_score, recall_score)
 
 logger = logging.getLogger(__name__)
 
@@ -146,62 +140,109 @@ def calculate_ic(y_true: pd.Series, y_pred: pd.Series) -> float:
 def calculate_confusion_matrix(
     y_true: pd.Series, y_pred: pd.Series, threshold: float = 0.0
 ) -> dict:
-    """Calculate confusion matrix for binary classification (bullish vs bearish).
+    """Calculate confusion matrix for 3-class classification.
+
+    The model predicts 3 classes: 0=Down, 1=Neutral, 2=Up.
 
     Args:
-        y_true: Actual returns (positive = bullish, negative = bearish)
-        y_pred: Predicted returns (positive = bullish, negative = bearish)
-        threshold: Threshold for classification (default 0.0)
+        y_true: True class labels (0, 1, 2)
+        y_pred: Predicted class labels (0, 1, 2)
+        threshold: Unused, kept for backward compatibility
 
     Returns:
-        Dict with TP, TN, FP, FN, accuracy, precision, recall, f1_score
+        Dict with 3x3 confusion matrix, overall accuracy, weighted
+        precision/recall/F1, and per-class precision/recall/F1
     """
+    if threshold != 0.0:
+        logger.warning("threshold is ignored for 3-class confusion matrix")
+
     y_true = y_true.dropna()
     y_pred = y_pred.loc[y_true.index]
 
+    nan_metrics = {
+        "confusion_matrix": [[0, 0, 0], [0, 0, 0], [0, 0, 0]],
+        "accuracy": float("nan"),
+        "precision_weighted": float("nan"),
+        "recall_weighted": float("nan"),
+        "f1_weighted": float("nan"),
+        "precision_per_class": [float("nan")] * 3,
+        "recall_per_class": [float("nan")] * 3,
+        "f1_per_class": [float("nan")] * 3,
+    }
+
     if len(y_true) == 0:
-        return {
-            "TP": 0,
-            "TN": 0,
-            "FP": 0,
-            "FN": 0,
-            "accuracy": float("nan"),
-            "precision": float("nan"),
-            "recall": float("nan"),
-            "f1_score": float("nan"),
-        }
+        return nan_metrics
 
-    # Convert to binary: 1 = bullish (positive return), 0 = bearish (negative/zero return)
-    y_true_binary = (y_true > threshold).astype(int)
-    y_pred_binary = (y_pred > threshold).astype(int)
+    labels = [0, 1, 2]
+    cm = sklearn_confusion_matrix(y_true, y_pred, labels=[0, 1, 2])
+    cm_list = [[int(cell) for cell in row] for row in cm]
 
-    # Calculate confusion matrix: [[TN, FP], [FN, TP]]
-    cm = confusion_matrix(y_true_binary, y_pred_binary, labels=[0, 1])
-    tn, fp, fn, tp = cm.ravel()
+    accuracy = float(accuracy_score(y_true, y_pred))
+    precision_weighted = float(
+        precision_score(
+            y_true,
+            y_pred,
+            average="weighted",
+            labels=labels,
+            zero_division=0,
+        )
+    )
+    recall_weighted = float(
+        recall_score(
+            y_true,
+            y_pred,
+            average="weighted",
+            labels=labels,
+            zero_division=0,
+        )
+    )
+    f1_weighted = float(
+        f1_score(
+            y_true,
+            y_pred,
+            average="weighted",
+            labels=labels,
+            zero_division=0,
+        )
+    )
 
-    # Calculate metrics
-    accuracy = (tp + tn) / (tp + tn + fp + fn) if (tp + tn + fp + fn) > 0 else 0.0
-    precision = tp / (tp + fp) if (tp + fp) > 0 else 0.0
-    recall = tp / (tp + fn) if (tp + fn) > 0 else 0.0
-    f1 = (
-        2 * (precision * recall) / (precision + recall)
-        if (precision + recall) > 0
-        else 0.0
+    precision_per_class = precision_score(
+        y_true,
+        y_pred,
+        average=None,
+        labels=labels,
+        zero_division=0,
+    )
+    recall_per_class = recall_score(
+        y_true,
+        y_pred,
+        average=None,
+        labels=labels,
+        zero_division=0,
+    )
+    f1_per_class = f1_score(
+        y_true,
+        y_pred,
+        average=None,
+        labels=labels,
+        zero_division=0,
     )
 
     return {
-        "TP": int(tp),
-        "TN": int(tn),
-        "FP": int(fp),
-        "FN": int(fn),
-        "accuracy": float(accuracy),
-        "precision": float(precision),
-        "recall": float(recall),
-        "f1_score": float(f1),
+        "confusion_matrix": cm_list,
+        "accuracy": accuracy,
+        "precision_weighted": precision_weighted,
+        "recall_weighted": recall_weighted,
+        "f1_weighted": f1_weighted,
+        "precision_per_class": [float(x) for x in precision_per_class],
+        "recall_per_class": [float(x) for x in recall_per_class],
+        "f1_per_class": [float(x) for x in f1_per_class],
     }
 
 
-def calculate_class_imbalance(y_true: pd.Series, threshold: float = 0.0) -> dict:
+def calculate_class_imbalance(
+    y_true: pd.Series, threshold: float = 0.0
+) -> dict:
     """Calculate class imbalance for bullish vs bearish events.
 
     Args:
@@ -267,7 +308,9 @@ def calculate_max_drawdown(returns: pd.Series) -> float:
     return float(max_dd) if not np.isnan(max_dd) else 0.0
 
 
-def calculate_sortino_ratio(returns: pd.Series, events_per_year: float = None) -> float:
+def calculate_sortino_ratio(
+    returns: pd.Series, events_per_year: float = None
+) -> float:
     """Calculate Sortino ratio (return / downside deviation).
 
     Like Sharpe but only penalizes downside volatility.
@@ -283,7 +326,9 @@ def calculate_sortino_ratio(returns: pd.Series, events_per_year: float = None) -
         return float("nan")
 
     mean_return = returns.mean()
-    downside_returns = returns[returns < mean_return]  # Use mean as threshold instead of 0
+    downside_returns = returns[
+        returns < mean_return
+    ]  # Use mean as threshold instead of 0
 
     if len(downside_returns) == 0:
         return 0.0  # No downside volatility, return 0 instead of inf
@@ -362,8 +407,6 @@ def calculate_avg_win_loss(returns: pd.Series) -> tuple[float, float]:
     return (avg_win, avg_loss)
 
 
-
-
 def summarize_returns(
     r: pd.Series,
     events_per_year: float = None,
@@ -405,10 +448,12 @@ def summarize_returns(
     sharpe = float(mean / vol) if vol > 0 else float("nan")
 
     # Annualized Sharpe: scale by sqrt of events per year
-    if events_per_year is not None and events_per_year > 0:
-        sharpe_annual = sharpe * np.sqrt(events_per_year)
-    else:
-        sharpe_annual = sharpe * np.sqrt(250)
+    if events_per_year is None or events_per_year <= 0:
+        raise ValueError(
+            "events_per_year must be provided and positive for "
+            "Sharpe annualization"
+        )
+    sharpe_annual = sharpe * np.sqrt(events_per_year)
 
     # Calculate advanced metrics
     sortino = calculate_sortino_ratio(r, events_per_year)
@@ -423,7 +468,9 @@ def summarize_returns(
     if actual_returns is not None and len(actual_returns) == len(r):
         # Baseline: always go short (-1.0 position)
         baseline_returns = -actual_returns.reindex(r.index)
-        logger.info(f"Calculated baseline returns: mean={baseline_returns.mean():.6f}")
+        logger.info(
+            f"Calculated baseline returns: mean={baseline_returns.mean():.6f}"
+        )
 
     win_rate = calculate_win_rate(r)
 

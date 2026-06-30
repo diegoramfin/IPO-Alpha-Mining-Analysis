@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import logging
+from typing import Dict, List, Tuple
+
 import numpy as np
 import pandas as pd
 from scipy import stats
-from typing import Dict, List, Tuple
 
 logger = logging.getLogger(__name__)
 
@@ -32,7 +33,10 @@ def calculate_rolling_hurst(series: pd.Series, window: int = 20) -> pd.Series:
             lags = range(2, min(20, len(ts) // 2))
 
             # Calculate variances for different lags
-            tau = [np.sqrt(np.std(np.subtract(ts[lag:], ts[:-lag]))) for lag in lags]
+            tau = [
+                np.sqrt(np.std(np.subtract(ts[lag:], ts[:-lag])))
+                for lag in lags
+            ]
 
             # Fit log-log regression
             poly = np.polyfit(np.log(lags), np.log(tau), 1)
@@ -42,12 +46,16 @@ def calculate_rolling_hurst(series: pd.Series, window: int = 20) -> pd.Series:
         except:
             return np.nan
 
-    return series.rolling(window=window, min_periods=10).apply(
-        hurst_exponent, raw=False
+    return (
+        series.rolling(window=window, min_periods=10)
+        .apply(hurst_exponent, raw=False)
+        .shift(1)
     )
 
 
-def check_stationarity(series: pd.Series, alpha: float = 0.05) -> Tuple[bool, float]:
+def check_stationarity(
+    series: pd.Series, alpha: float = 0.05
+) -> Tuple[bool, float]:
     """Check if series is stationary using Augmented Dickey-Fuller test.
 
     Args:
@@ -138,18 +146,22 @@ def build_offering_discount_features(df: pd.DataFrame) -> pd.DataFrame:
         for window in [5, 10, 20]:
             for q in [0.25, 0.5, 0.75]:
                 col_name = f"offdiscount_closeprev_roll{window}_q{int(q*100)}"
-                df_features[col_name] = offering_discount_close_prev.rolling(
-                    window=window
-                ).quantile(q)
+                df_features[col_name] = (
+                    offering_discount_close_prev.rolling(window=window)
+                    .quantile(q)
+                    .shift(1)
+                )
 
         # Rolling quantiles for open discount
         if "open" in df.columns:
             for window in [5, 10, 20]:
                 for q in [0.25, 0.5, 0.75]:
                     col_name = f"offdiscount_open_roll{window}_q{int(q*100)}"
-                    df_features[col_name] = offering_discount_open.rolling(
-                        window=window
-                    ).quantile(q)
+                    df_features[col_name] = (
+                        offering_discount_open.rolling(window=window)
+                        .quantile(q)
+                        .shift(1)
+                    )
 
         # Delta of rolling quantiles (change over time) for close_prev
         for window in [5, 10, 20]:
@@ -172,7 +184,9 @@ def build_offering_discount_features(df: pd.DataFrame) -> pd.DataFrame:
 
                     # Make stationary
                     stat_col = f"{delta_col}_stationary"
-                    df_features[stat_col] = make_stationary(df_features[delta_col])
+                    df_features[stat_col] = make_stationary(
+                        df_features[delta_col]
+                    )
 
         logger.info(
             f"    Added {len([c for c in df_features.columns if 'offdiscount' in c])} discount quantile features"
@@ -199,7 +213,9 @@ def build_offering_discount_features(df: pd.DataFrame) -> pd.DataFrame:
         for lag in [1, 2, 5]:
             prev_discount = current_discount_close_prev.shift(lag)
             delta_col = f"offdiscount_closeprev_delta_lag{lag}"
-            df_features[delta_col] = current_discount_close_prev - prev_discount
+            df_features[delta_col] = (
+                current_discount_close_prev - prev_discount
+            )
 
             # Make stationary
             stat_col = f"{delta_col}_stationary"
@@ -278,7 +294,9 @@ def build_offering_discount_features(df: pd.DataFrame) -> pd.DataFrame:
         for vol_col in volume_cols:
             if vol_col in df.columns:
                 # Close_prev interactions
-                interaction_col = f"offdiscount_closeprev_{vol_col}_interaction"
+                interaction_col = (
+                    f"offdiscount_closeprev_{vol_col}_interaction"
+                )
                 df_features[interaction_col] = (
                     offering_discount_close_prev * df[vol_col]
                 )
@@ -290,15 +308,19 @@ def build_offering_discount_features(df: pd.DataFrame) -> pd.DataFrame:
 
                 for window in [10, 20]:
                     corr_col = f"offdiscount_closeprev_{vol_col}_corr_{window}"
-                    rolling_corr = offering_discount_close_prev.rolling(
-                        window=window
-                    ).corr(df[vol_col])
+                    rolling_corr = (
+                        offering_discount_close_prev.rolling(window=window)
+                        .corr(df[vol_col])
+                        .shift(1)
+                    )
                     df_features[corr_col] = rolling_corr
 
                 # Open interactions
                 if "open" in df.columns:
                     interaction_col = f"offdiscount_open_{vol_col}_interaction"
-                    df_features[interaction_col] = offering_discount_open * df[vol_col]
+                    df_features[interaction_col] = (
+                        offering_discount_open * df[vol_col]
+                    )
 
                     ratio_col = f"offdiscount_open_{vol_col}_ratio"
                     df_features[ratio_col] = offering_discount_open / (
@@ -307,9 +329,11 @@ def build_offering_discount_features(df: pd.DataFrame) -> pd.DataFrame:
 
                     for window in [10, 20]:
                         corr_col = f"offdiscount_open_{vol_col}_corr_{window}"
-                        rolling_corr = offering_discount_open.rolling(
-                            window=window
-                        ).corr(df[vol_col])
+                        rolling_corr = (
+                            offering_discount_open.rolling(window=window)
+                            .corr(df[vol_col])
+                            .shift(1)
+                        )
                         df_features[corr_col] = rolling_corr
 
         logger.info(
@@ -317,8 +341,13 @@ def build_offering_discount_features(df: pd.DataFrame) -> pd.DataFrame:
         )
 
     # 5. Offering price at open vs news price comparison
-    if all(col in df.columns for col in ["tf_offering_price", "open", "close_prev"]):
-        logger.info("  Computing offering price vs market price comparisons...")
+    if all(
+        col in df.columns
+        for col in ["tf_offering_price", "open", "close_prev"]
+    ):
+        logger.info(
+            "  Computing offering price vs market price comparisons..."
+        )
 
         # Offering price vs open price
         vs_open = (df["tf_offering_price"] - df["open"]) / df["open"]
@@ -358,16 +387,20 @@ def build_offering_discount_features(df: pd.DataFrame) -> pd.DataFrame:
         for window in [5, 10, 20]:
             # Rolling mean of vs_open
             mean_col = f"offprice_vs_open_roll{window}_mean"
-            df_features[mean_col] = vs_open.rolling(window=window).mean()
+            df_features[mean_col] = (
+                vs_open.rolling(window=window).mean().shift(1)
+            )
 
             # Rolling std of vs_open
             std_col = f"offprice_vs_open_roll{window}_std"
-            df_features[std_col] = vs_open.rolling(window=window).std()
+            df_features[std_col] = (
+                vs_open.rolling(window=window).std().shift(1)
+            )
 
             # Rolling z-score
             zscore_col = f"offprice_vs_open_roll{window}_zscore"
             df_features[zscore_col] = vs_open / (
-                vs_open.rolling(window=window).std() + 1e-8
+                vs_open.rolling(window=window).std().shift(1) + 1e-8
             )
 
         logger.info(
@@ -397,7 +430,9 @@ def build_offering_discount_features(df: pd.DataFrame) -> pd.DataFrame:
                 df_features[pvalue_col] = p_value
                 stationary_features_added += 2
 
-    logger.info(f"    Added {stationary_features_added} stationarity flag features")
+    logger.info(
+        f"    Added {stationary_features_added} stationarity flag features"
+    )
 
     # 7. Advanced temporal features (both close_prev and open)
     if "tf_offering_price" in df.columns and "close_prev" in df.columns:
@@ -423,7 +458,8 @@ def build_offering_discount_features(df: pd.DataFrame) -> pd.DataFrame:
                 offering_discount_close_prev * df["days_since_last_offering"]
             )
             df_features["offdiscount_closeprev_decay_factor"] = (
-                offering_discount_close_prev / (df["days_since_last_offering"] + 1)
+                offering_discount_close_prev
+                / (df["days_since_last_offering"] + 1)
             )
 
             # Open interactions
@@ -432,34 +468,43 @@ def build_offering_discount_features(df: pd.DataFrame) -> pd.DataFrame:
                     offering_discount_open * df["days_since_last_offering"]
                 )
                 df_features["offdiscount_open_decay_factor"] = (
-                    offering_discount_open / (df["days_since_last_offering"] + 1)
+                    offering_discount_open
+                    / (df["days_since_last_offering"] + 1)
                 )
 
         # Momentum of discount changes for close_prev
         for window in [3, 5, 10]:
             momentum_col = f"offdiscount_closeprev_momentum_{window}"
-            df_features[momentum_col] = offering_discount_close_prev.pct_change(window)
+            df_features[momentum_col] = (
+                offering_discount_close_prev.pct_change(window)
+            )
 
         # Momentum of discount changes for open
         if "open" in df.columns:
             for window in [3, 5, 10]:
                 momentum_col = f"offdiscount_open_momentum_{window}"
-                df_features[momentum_col] = offering_discount_open.pct_change(window)
+                df_features[momentum_col] = offering_discount_open.pct_change(
+                    window
+                )
 
         # Volatility of discount for close_prev
         for window in [5, 10, 20]:
             vol_col = f"offdiscount_closeprev_volatility_{window}"
-            df_features[vol_col] = offering_discount_close_prev.rolling(
-                window=window
-            ).std()
+            df_features[vol_col] = (
+                offering_discount_close_prev.rolling(window=window)
+                .std()
+                .shift(1)
+            )
 
         # Volatility of discount for open
         if "open" in df.columns:
             for window in [5, 10, 20]:
                 vol_col = f"offdiscount_open_volatility_{window}"
-                df_features[vol_col] = offering_discount_open.rolling(
-                    window=window
-                ).std()
+                df_features[vol_col] = (
+                    offering_discount_open.rolling(window=window)
+                    .std()
+                    .shift(1)
+                )
 
         logger.info(
             f"    Added {len([c for c in df_features.columns if any(x in c.lower() for x in ['momentum', 'volatility', 'decay']) and 'offdiscount' in c])} temporal features"
@@ -476,8 +521,9 @@ def build_offering_discount_features(df: pd.DataFrame) -> pd.DataFrame:
 
 def main():
     """Test the offering discount features."""
-    import pandas as pd
     from pathlib import Path
+
+    import pandas as pd
 
     # Load dataset
     project_root = Path(".")
@@ -504,7 +550,9 @@ def main():
         "hurst": [c for c in new_features if "hurst" in c],
         "volume_interaction": [c for c in new_features if "volume" in c],
         "price_comparison": [c for c in new_features if "offprice" in c],
-        "stationarity": [c for c in new_features if "stationary" in c or "adf" in c],
+        "stationarity": [
+            c for c in new_features if "stationary" in c or "adf" in c
+        ],
         "temporal": [
             c
             for c in new_features

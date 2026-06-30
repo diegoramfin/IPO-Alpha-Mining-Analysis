@@ -6,11 +6,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.models.position_sizing import (
-    PaleologoPositionSizer,
-    PositionSizingConfig,
-    calculate_strategy_returns_with_sizing,
-)
+from src.models.portfolio_management import (
+    PaleologoConfig, PaleologoPositionSizer,
+    calculate_strategy_returns_with_paleologo)
 
 
 class TestPositionSizing:
@@ -28,7 +26,8 @@ class TestPositionSizing:
 
         # Create predictions (0=Down, 1=Neutral, 2=Up)
         self.predictions = pd.Series(
-            np.random.choice([0, 1, 2], size=n_samples), index=self.trading_dates
+            np.random.choice([0, 1, 2], size=n_samples),
+            index=self.trading_dates,
         )
 
         # Create probabilities with varying confidence
@@ -54,7 +53,7 @@ class TestPositionSizing:
         )
 
         # Default configuration
-        self.config = PositionSizingConfig(
+        self.config = PaleologoConfig(
             min_confidence_threshold=0.4,  # Lower for test data
             max_position_size=0.5,
             target_daily_exposure=1.0,
@@ -82,7 +81,9 @@ class TestPositionSizing:
             index=self.predictions.index,
         )
 
-        positions = self.sizer._confidence_based_sizing(self.predictions, confidence)
+        positions = self.sizer._confidence_based_sizing(
+            self.predictions, confidence
+        )
 
         # Positions should respect confidence threshold
         low_conf_mask = confidence < self.config.min_confidence_threshold
@@ -104,10 +105,12 @@ class TestPositionSizing:
         low_vol_mask = volatilities <= volatilities.median()
 
         high_vol_reduction = (
-            scaled[high_vol_mask].abs().mean() / positions[high_vol_mask].abs().mean()
+            scaled[high_vol_mask].abs().mean()
+            / positions[high_vol_mask].abs().mean()
         )
         low_vol_reduction = (
-            scaled[low_vol_mask].abs().mean() / positions[low_vol_mask].abs().mean()
+            scaled[low_vol_mask].abs().mean()
+            / positions[low_vol_mask].abs().mean()
         )
 
         assert high_vol_reduction <= low_vol_reduction
@@ -122,7 +125,9 @@ class TestPositionSizing:
         assert limited.abs().max() <= self.config.max_position_size
 
         # Should filter small positions
-        small_positions = limited[limited.abs() < self.config.min_position_size]
+        small_positions = limited[
+            limited.abs() < self.config.min_position_size
+        ]
         assert small_positions.abs().sum() < 1e-6
 
     def test_portfolio_normalization(self) -> None:
@@ -146,7 +151,9 @@ class TestPositionSizing:
         for date in dates:
             date_mask = trading_dates == date
             daily_exposure = normalized[date_mask].abs().sum()
-            assert abs(daily_exposure - self.config.target_daily_exposure) < 1e-6
+            assert (
+                abs(daily_exposure - self.config.target_daily_exposure) < 1e-6
+            )
 
     def test_full_position_sizing_pipeline(self) -> None:
         """Test complete position sizing pipeline."""
@@ -168,7 +175,7 @@ class TestPositionSizing:
 
     def test_strategy_returns_calculation(self) -> None:
         """Test strategy returns calculation with position sizing."""
-        strategy_returns = calculate_strategy_returns_with_sizing(
+        strategy_returns = calculate_strategy_returns_with_paleologo(
             y_true=self.returns,
             predictions=self.predictions,
             probabilities=self.probabilities,
@@ -198,7 +205,8 @@ class TestPositionSizing:
         )
 
         predictions = pd.Series(
-            np.random.choice([0, 1, 2], size=total_samples), index=range(total_samples)
+            np.random.choice([0, 1, 2], size=total_samples),
+            index=range(total_samples),
         )
 
         probabilities = pd.DataFrame(
@@ -208,7 +216,8 @@ class TestPositionSizing:
         )
 
         returns = pd.Series(
-            np.random.normal(0, 0.02, size=total_samples), index=range(total_samples)
+            np.random.normal(0, 0.02, size=total_samples),
+            index=range(total_samples),
         )
 
         # Calculate positions
@@ -230,7 +239,10 @@ class TestPositionSizing:
             ), f"Date {date}: exposure {daily_exposure:.6f} != target {self.config.target_daily_exposure}"
 
             # Check individual position limits
-            assert daily_positions.abs().max() <= self.config.max_position_size + 1e-6
+            assert (
+                daily_positions.abs().max()
+                <= self.config.max_position_size + 1e-6
+            )
 
 
 def test_create_paleologo_sizer() -> None:

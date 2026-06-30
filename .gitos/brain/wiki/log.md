@@ -59,3 +59,6 @@ new line (do not edit the old line).
 2026-06-30 | reconcile | Wave 5 complete: WO-006, WO-008, WO-009, WO-014, WO-024 resolved. 35 tests pass.
 2026-06-30 | reconcile | Wave 6 complete: WO-011, WO-028 resolved. All docs updated, all tests pass.
 2026-06-30 | milestone | ALL WORK-ORDERS RESOLVED. 28 WOs completed across 6 waves. Full test suite: 35 passed, 0 failed. Pipeline runs end-to-end with leakage-free dataset.
+2026-06-30 | page-update | Market Features entity — WO-029 resolved (shifted all same-day price features)
+2026-06-30 | page-update | Portfolio Management entity — WO-030 resolved (volatility fallback fix)
+2026-06-30 | milestone | TRUE LEAKAGE-FREE BASELINE: HistGradientBoosting Sharpe 0.27, Acc 56.7%, F1 0.539. Previous "baseline" (Sharpe 0.66) still had market feature leakage (tech_pct_from_high corr 0.668, tech_close_position corr 0.594). After shifting all same-day price features, correlations dropped to 0.267 and 0.132 respectively. True performance is Sharpe ~0.25, Acc ~50-57%.

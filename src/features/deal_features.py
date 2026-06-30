@@ -361,12 +361,6 @@ def build_offering_discount_features(df: pd.DataFrame) -> pd.DataFrame:
         vs_close_prev = vs_close_prev.fillna(0)
         df_features["offprice_vs_close_prev"] = vs_close_prev
 
-        # Open to close gap (intraday movement)
-        if "open" in df.columns and "close" in df.columns:
-            intraday_gap = (df["close"] - df["open"]) / df["open"]
-            intraday_gap = intraday_gap.fillna(0)
-            df_features["intraday_gap"] = intraday_gap
-
         # Offering price premium/discount categories
         df_features["offprice_premium_sign"] = np.sign(vs_open)
         df_features["offprice_premium_large"] = (vs_open.abs() > 0.05).astype(

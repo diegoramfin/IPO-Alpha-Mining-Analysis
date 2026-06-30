@@ -107,9 +107,10 @@ class PaleologoPositionSizer:
                 f"Unknown sizing method: {self.config.sizing_method}"
             )
 
-        # Step 4: Apply position limits and normalization
+        # Step 4: Apply position limits and per-date normalization
         positions = self._apply_position_limits(positions)
         positions = self._normalize_portfolio(positions, trading_dates)
+        positions = self._apply_position_limits(positions)
 
         logger.info(
             f"Generated {len(positions)} positions using Paleologo heuristics"
@@ -162,6 +163,49 @@ class PaleologoPositionSizer:
                 confidence.iloc[i] = 0.5  # Default confidence
 
         return confidence.fillna(0.5)
+
+    def _confidence_based_sizing(
+        self, predictions: pd.Series, confidence: pd.Series
+    ) -> pd.Series:
+        """Size positions based on prediction confidence.
+
+        Applies Paleologo's minimum conviction heuristic: positions
+        are zeroed out when confidence falls below the configured
+        threshold, and scaled by confidence otherwise.
+
+        Args:
+            predictions: Predicted class labels (0=Down, 1=Neutral, 2=Up)
+            confidence: Confidence scores in [0, 1] for each prediction
+
+        Returns:
+            Series of position sizes filtered by confidence threshold
+        """
+        alpha_map = {0: -1.0, 1: 0.0, 2: 1.0}
+        alpha_signals = predictions.map(alpha_map).fillna(0.0)
+
+        valid_mask = confidence >= self.config.min_confidence_threshold
+        return alpha_signals * valid_mask
+
+    def _apply_volatility_scaling(
+        self, positions: pd.Series, volatilities: pd.Series
+    ) -> pd.Series:
+        """Scale positions by inverse volatility (risk parity principle).
+
+        Higher volatility assets receive smaller positions, lower
+        volatility assets receive larger positions. The scaling factor
+        is capped at ``max_vol_scaling`` to prevent extreme adjustments.
+
+        Args:
+            positions: Raw position sizes
+            volatilities: Per-asset volatility estimates
+
+        Returns:
+            Volatility-scaled position sizes
+        """
+        median_vol = volatilities.median()
+        vol_scaling = median_vol / volatilities
+        vol_scaling = vol_scaling.clip(upper=self.config.max_vol_scaling)
+        return positions * vol_scaling
 
     def _proportional_sizing(self, alpha_signals: pd.Series) -> pd.Series:
         """Proportional sizing: position ∝ alpha.
@@ -233,8 +277,8 @@ class PaleologoPositionSizer:
         volatilities = pd.Series(index=returns.index, dtype=float)
 
         for date in trading_dates.unique():
-            date_mask = trading_dates == date
-            date_returns = returns[date_mask]
+            date_mask = trading_dates.to_numpy() == date
+            date_returns = returns.iloc[date_mask]
 
             if len(date_returns) >= self.config.volatility_lookback:
                 rolling_vol = (
@@ -244,12 +288,14 @@ class PaleologoPositionSizer:
                     .std()
                     .shift(1)
                 )
-                volatilities[date_mask] = rolling_vol.fillna(
+                volatilities.iloc[date_mask] = rolling_vol.fillna(
                     rolling_vol.mean()
                 )
             else:
                 vol = date_returns.std()
-                volatilities[date_mask] = vol if not np.isnan(vol) else 0.01
+                volatilities.iloc[date_mask] = (
+                    vol if not np.isnan(vol) else 0.01
+                )
 
         # Handle edge cases
         volatilities = volatilities.fillna(volatilities.median())
@@ -272,23 +318,41 @@ class PaleologoPositionSizer:
         return limited
 
     def _normalize_portfolio(
-        self, positions: pd.Series, trading_dates: pd.Series
+        self,
+        positions: pd.Series,
+        trading_dates: pd.Series,
+        confidence: pd.Series | None = None,
     ) -> pd.Series:
-        """Normalize positions to target leverage."""
-        if len(positions) == 0 or positions.sum() == 0:
+        """Normalize positions to target leverage per rebalancing date.
+
+        Each trading date's portfolio is independently scaled so that
+        the total absolute exposure equals ``target_leverage``. Dates
+        with no active positions are left unchanged.
+
+        Args:
+            positions: Position sizes to normalize
+            trading_dates: Trading date labels for portfolio grouping
+            confidence: Optional confidence scores (accepted for API
+                compatibility but not used in normalization)
+
+        Returns:
+            Per-date normalized position sizes
+        """
+        if len(positions) == 0:
             return positions
 
-        # Calculate current leverage
-        current_leverage = positions.abs().sum()
+        normalized_values = positions.to_numpy().astype(float).copy()
 
-        if current_leverage == 0:
-            return positions
+        for date in trading_dates.unique():
+            date_mask = trading_dates.to_numpy() == date
+            date_positions = normalized_values[date_mask]
+            current_leverage = np.abs(date_positions).sum()
 
-        # Scale to target leverage
-        scaling_factor = self.config.target_leverage / current_leverage
-        normalized = positions * scaling_factor
+            if current_leverage > 0:
+                scaling_factor = self.config.target_leverage / current_leverage
+                normalized_values[date_mask] = date_positions * scaling_factor
 
-        return normalized
+        return pd.Series(normalized_values, index=positions.index)
 
 
 def calculate_strategy_returns_with_paleologo(

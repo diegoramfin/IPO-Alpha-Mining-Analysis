@@ -17,15 +17,13 @@ import pandas as pd
 from sklearn.ensemble import (GradientBoostingClassifier,
                               HistGradientBoostingClassifier,
                               RandomForestClassifier)
-from sklearn.exceptions import DataConversionWarning
 from sklearn.isotonic import IsotonicRegression
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.utils.class_weight import compute_sample_weight
 
-from src.models.performance_metrics import (calculate_accuracy,
-                                            calculate_f1_score)
+from src.models.performance_metrics import calculate_accuracy
 
 warnings.filterwarnings("ignore", category=UserWarning, module="sklearn")
 
@@ -94,7 +92,7 @@ class EnsembleModel:
         self.models = [(m, w / total_weight) for m, w in models]
 
     def predict(self, X):
-        """Predict using weighted average of all models and return discrete classes."""
+        """Predict using weighted average and return discrete classes."""
         predictions = np.zeros(len(X))
 
         for model, weight in self.models:
@@ -137,7 +135,8 @@ def optimize_threshold(
         classification_to_strategy_returns, summarize_returns)
 
     # For classification, we need to test different position mappings
-    # Since we have 3 classes, we test different thresholds for class 2 (Strong Up)
+    # Since we have 3 classes, we test different thresholds for
+    # class 2 (Strong Up)
     thresholds = np.array([0, 1])  # Only meaningful thresholds for 3-class
 
     best_threshold = 0.0
@@ -166,7 +165,8 @@ def optimize_threshold(
             best_threshold = thresh
 
     logger.info(
-        f"  Optimal threshold: {best_threshold:.4f} (Sharpe: {best_sharpe:.4f} vs 0.0 threshold)"
+        f"  Optimal threshold: {best_threshold:.4f} "
+        f"(Sharpe: {best_sharpe:.4f} vs 0.0 threshold)"
     )
     return best_threshold, best_sharpe
 
@@ -201,8 +201,9 @@ def optimize_hist_gradient_boosting(
 
     def objective(trial: optuna.Trial) -> float:
         """Optuna objective function."""
-        # NOTE: early_stopping disabled during Optuna tuning to prevent segfaults
-        # The validation set is already separate, so we use fixed iterations
+        # NOTE: early_stopping disabled during Optuna tuning to
+        # prevent segfaults. The validation set is already separate,
+        # so we use fixed iterations
         params = {
             "max_iter": trial.suggest_int("max_iter", 100, 300),
             "max_depth": trial.suggest_int("max_depth", 3, 8),
@@ -212,7 +213,8 @@ def optimize_hist_gradient_boosting(
             ),
             "min_samples_leaf": trial.suggest_int("min_samples_leaf", 10, 50),
             "max_bins": 128,  # Reduce memory usage
-            "early_stopping": False,  # Disabled to prevent segfaults during Optuna
+            # Disabled to prevent segfaults during Optuna
+            "early_stopping": False,
             "random_state": 0,
         }
 
@@ -641,9 +643,9 @@ def train_single_model(
     sample_weights = None
     if config.use_sample_weights:
         sample_weights = compute_sample_weight("balanced", y_tr)
-        class_counts = pd.Series(y_tr).value_counts().sort_index()
         logger.info(
-            f"  Sample weights - Class 0: {sample_weights[y_tr == 0].mean():.3f}, "
+            f"  Sample weights - "
+            f"Class 0: {sample_weights[y_tr == 0].mean():.3f}, "
             f"Class 1: {sample_weights[y_tr == 1].mean():.3f}, "
             f"Class 2: {sample_weights[y_tr == 2].mean():.3f}"
         )
@@ -672,7 +674,8 @@ def train_single_model(
                 except TypeError:
                     # Model doesn't support sample_weight
                     logger.warning(
-                        f"  {config.name} doesn't support sample_weight, training without it"
+                        f"  {config.name} doesn't support "
+                        f"sample_weight, training without it"
                     )
                     config.model.fit(X_tr, y_tr)
         else:
@@ -703,7 +706,7 @@ def train_single_model(
         # Fit calibrator
         calibrator = IsotonicRegression(out_of_bounds="clip")
         calibrator.fit(y_pred_val, y_val)
-        logger.info(f"  ✓ Calibration fitted")
+        logger.info("  ✓ Calibration fitted")
 
     # Store scaler in model for later use
     if config.use_scaling and scaler is not None:

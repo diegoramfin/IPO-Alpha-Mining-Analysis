@@ -21,7 +21,7 @@ logger = logging.getLogger(__name__)
 class PCAConfig:
     """Configuration for PCA dimensionality reduction."""
 
-    n_components: int | float | None = 0.95
+    n_components: int | float | None = 0.90
     apply_to_embeddings: bool = True
     apply_to_all_features: bool = False
     whiten: bool = False
@@ -43,7 +43,9 @@ class FeaturePCAReducer:
         self.other_cols: list[str] = []
         self.is_fitted = False
 
-    def fit(self, X: pd.DataFrame, feature_names: list[str]) -> FeaturePCAReducer:
+    def fit(
+        self, X: pd.DataFrame, feature_names: list[str]
+    ) -> FeaturePCAReducer:
         """Fit PCA on training data.
 
         Args:
@@ -56,8 +58,12 @@ class FeaturePCAReducer:
         X_subset = X[feature_names].copy()
 
         # Identify embedding columns
-        self.embedding_cols = [c for c in feature_names if c.startswith("emb_")]
-        self.other_cols = [c for c in feature_names if c not in self.embedding_cols]
+        self.embedding_cols = [
+            c for c in feature_names if c.startswith("emb_")
+        ]
+        self.other_cols = [
+            c for c in feature_names if c not in self.embedding_cols
+        ]
 
         logger.info("\n" + "=" * 80)
         logger.info("PCA DIMENSIONALITY REDUCTION")
@@ -99,8 +105,12 @@ class FeaturePCAReducer:
 
             # Show variance per component
             logger.info(f"\n  Top 10 components explained variance:")
-            for i, var in enumerate(self.embedding_pca.explained_variance_ratio_[:10]):
-                cumsum = self.embedding_pca.explained_variance_ratio_[: i + 1].sum()
+            for i, var in enumerate(
+                self.embedding_pca.explained_variance_ratio_[:10]
+            ):
+                cumsum = self.embedding_pca.explained_variance_ratio_[
+                    : i + 1
+                ].sum()
                 logger.info(
                     f"    PC{i+1:2d}: {var*100:5.2f}% (cumulative: {cumsum*100:5.2f}%)"
                 )
@@ -108,7 +118,8 @@ class FeaturePCAReducer:
             # Check for low-variance components
             low_var_threshold = 0.01
             low_var_components = np.sum(
-                self.embedding_pca.explained_variance_ratio_ < low_var_threshold
+                self.embedding_pca.explained_variance_ratio_
+                < low_var_threshold
             )
             if low_var_components > 0:
                 logger.info(
@@ -117,7 +128,9 @@ class FeaturePCAReducer:
 
         # Apply PCA to all features if requested (alternative approach)
         elif self.config.apply_to_all_features:
-            logger.info(f"\nApplying PCA to all {len(feature_names)} features...")
+            logger.info(
+                f"\nApplying PCA to all {len(feature_names)} features..."
+            )
             X_all = X_subset.values
 
             # Handle NaN/inf values
@@ -133,7 +146,9 @@ class FeaturePCAReducer:
             self.all_features_pca.fit(X_all)
 
             n_components = self.all_features_pca.n_components_
-            explained_var = self.all_features_pca.explained_variance_ratio_.sum()
+            explained_var = (
+                self.all_features_pca.explained_variance_ratio_.sum()
+            )
 
             logger.info(f"  Original dimensions: {len(feature_names)}")
             logger.info(f"  Reduced dimensions: {n_components}")
@@ -146,7 +161,9 @@ class FeaturePCAReducer:
         self.is_fitted = True
         return self
 
-    def transform(self, X: pd.DataFrame, feature_names: list[str]) -> pd.DataFrame:
+    def transform(
+        self, X: pd.DataFrame, feature_names: list[str]
+    ) -> pd.DataFrame:
         """Transform features using fitted PCA.
 
         Args:
@@ -173,7 +190,9 @@ class FeaturePCAReducer:
 
             # Create DataFrame with reduced embeddings
             emb_cols = [f"pca_emb_{i}" for i in range(X_emb_reduced.shape[1])]
-            X_emb_df = pd.DataFrame(X_emb_reduced, columns=emb_cols, index=X.index)
+            X_emb_df = pd.DataFrame(
+                X_emb_reduced, columns=emb_cols, index=X.index
+            )
 
             # Combine with other features
             if len(self.other_cols) > 0:
@@ -202,7 +221,9 @@ class FeaturePCAReducer:
 
         return result
 
-    def fit_transform(self, X: pd.DataFrame, feature_names: list[str]) -> pd.DataFrame:
+    def fit_transform(
+        self, X: pd.DataFrame, feature_names: list[str]
+    ) -> pd.DataFrame:
         """Fit PCA and transform in one step.
 
         Args:
@@ -308,13 +329,17 @@ def analyze_feature_correlations(
     logger.info("FEATURE CORRELATION ANALYSIS")
     logger.info("=" * 80)
     logger.info(f"Total features analyzed: {len(feature_names)}")
-    logger.info(f"High correlation pairs (≥{threshold:.2f}): {len(high_corr_pairs)}")
+    logger.info(
+        f"High correlation pairs (≥{threshold:.2f}): {len(high_corr_pairs)}"
+    )
 
     if len(high_corr_pairs) > 0:
         logger.info(f"\nTop 10 highly correlated feature pairs:")
         for feat1, feat2, corr in high_corr_pairs[:10]:
             logger.info(f"  {feat1:30s} <-> {feat2:30s}: {corr:.3f}")
-        logger.info(f"\n  → High correlations suggest PCA could reduce redundancy")
+        logger.info(
+            f"\n  → High correlations suggest PCA could reduce redundancy"
+        )
     else:
         logger.info(
             f"\n  → No highly correlated pairs found (threshold={threshold:.2f})"

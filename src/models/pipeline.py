@@ -503,8 +503,8 @@ def train_models_walk_forward(
                     logger.info(
                         f"  {config.name:25s} | {split_name:4s} | "
                         f"Sharpe: {metrics['sharpe']:+7.4f} | "
-                        f"Accuracy: {metrics['accuracy']:+7.4f} | "
                         f"F1: {metrics['f1_score']:.3f} | "
+                        f"Acc: {metrics['accuracy']:+7.4f} | "
                         f"{sizing_method} {thresh_str}"
                     )
 
@@ -667,8 +667,8 @@ def train_models_walk_forward(
                     logger.info(
                         f"  {display_name:25s} | {split_name:4s} | "
                         f"Sharpe: {metrics['sharpe']:+7.4f} | "
-                        f"Acc: {metrics['accuracy']:+7.4f} | "
-                        f"F1: {metrics['f1_score']:.3f} {thresh_str}"
+                        f"F1: {metrics['f1_score']:.3f} | "
+                        f"Acc: {metrics['accuracy']:+7.4f} {thresh_str}"
                     )
                 except Exception as e:
                     logger.error(f"  ✗ Ensemble failed on {split_name}: {e}")
@@ -886,7 +886,7 @@ def main() -> None:
 
             # Configure PCA
             pca_config = PCAConfig(
-                n_components=0.95,
+                n_components=0.90,
                 apply_to_embeddings=True,
                 apply_to_all_features=False,
                 whiten=False,

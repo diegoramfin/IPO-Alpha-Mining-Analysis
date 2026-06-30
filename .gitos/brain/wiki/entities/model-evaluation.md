@@ -17,4 +17,4 @@ Results analysis and model comparison.
 
 ## Dependencies
 
-[[Performance Metrics]], [[pandas]]
+[[Performance Metrics]], [[numpy]]

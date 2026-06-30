@@ -13,7 +13,7 @@ Every brain page must appear here. Orphans (pages not listed here) are flagged a
 - [[README]] — project README (features, architecture, "What Was Removed")
 - [[Data Leakage Analysis Report]] — leakage audit: GOOD/A, flags validation gaps
 - [[High Accuracy Investigation Report]] — high accuracy is overfitting, not leakage
-- [[PCA docs (SUMMARY / IMPLEMENTATION / QUICK_START)]] — STALE: reference removed files
+- [[PCA docs]] — STALE: PCA docs reference removed files
 - [[FinBERT Deployment Strategy]] — production-rollout plan (not currently applicable)
 - [[Dead Code Detection Guidelines]] — dead-code convention; STALE pipeline references
 
@@ -45,6 +45,8 @@ Every brain page must appear here. Orphans (pages not listed here) are flagged a
 - [[FinBERT]] — tool — transformer sentiment model (optional)
 - [[nltk]] — dependency — lexicon text processing
 - [[numpy]] — dependency — core data stack (numpy/pandas/scipy)
+- [[matplotlib]] — dependency — plotting library
+- [[seaborn]] — dependency — statistical plotting library
 
 ---
 
@@ -67,4 +69,4 @@ Every brain page must appear here. Orphans (pages not listed here) are flagged a
 
 - [[Acceptance Gates Decision]] — accepted — leakage gate + no-regression on leak-free baseline
 - [[Keep It Simple Decision]] — accepted — honor all 4 predecessor lessons; reconcile drift
-- [[Research-only — no production-handoff contract]] — accepted — research artifact, no prod contract
+- [[Research-only no production]] — accepted — research artifact, no prod contract

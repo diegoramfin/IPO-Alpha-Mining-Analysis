@@ -6,7 +6,7 @@ created: 2026-06-29
 updated: 2026-06-29
 ---
 
-# PCA docs (SUMMARY / IMPLEMENTATION / QUICK_START)
+# PCA docs
 
 ## Summary
 

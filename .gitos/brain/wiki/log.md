@@ -25,11 +25,11 @@ new line (do not edit the old line).
 ## Log
 
 2026-06-29 | ingest | brain initialized by inception agent — empty skeleton created
-2026-06-29 | ingest | handoff ingested → sources/handoff.md (first source, birth record)
+2026-06-29 | ingest | handoff ingested → sources/inception-handoff.md (first source, birth record)
 2026-06-29 | ingest | README.md → sources/readme.md; flagged 5-models vs imports discrepancy
 2026-06-29 | ingest | data_leakage_analysis.md → sources/data-leakage-analysis.md
 2026-06-29 | ingest | high_accuracy_investigation.md → sources/high-accuracy-investigation.md
-2026-06-29 | ingest | docs/PCA_* → sources/docs-pca-summary.md (STALE file refs noted)
+2026-06-29 | ingest | docs/PCA_* → sources/pca-docs.md (STALE file refs noted)
 2026-06-29 | ingest | docs/FINBERT_DEPLOYMENT_STRATEGY.md → sources/docs-finbert-strategy.md
 2026-06-29 | ingest | docs/DEAD_CODE.md → sources/docs-dead-code.md (STALE pipeline refs)
 2026-06-29 | page-add | 17 entity pages (modules + key deps) via aggressive crawl

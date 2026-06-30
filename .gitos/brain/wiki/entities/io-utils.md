@@ -18,4 +18,4 @@ Raw-data discovery and readers.
 
 ## Dependencies
 
-[[pandas]]
+[[numpy]]

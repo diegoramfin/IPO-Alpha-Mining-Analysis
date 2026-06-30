@@ -2,7 +2,7 @@
 tags: [module, models, pca]
 entity_type: module
 maps_to: [src/models/feature_engineering.py]
-sources: [[PCA docs (SUMMARY / IMPLEMENTATION / QUICK_START)]]
+sources: [[PCA docs]]
 created: 2026-06-29
 updated: 2026-06-29
 ---
@@ -27,7 +27,7 @@ referenced in the PCA docs.
 
 ## Dependencies
 
-[[scikit-learn]], [[numpy]], [[pandas]]
+[[scikit-learn]], [[numpy]]
 
 ## Known constraints / invariants
 

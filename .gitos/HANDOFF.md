@@ -110,7 +110,7 @@ Honor these front-of-mind on every change (see [[Keep It Simple Decision]]):
 
 **Targeting production?** no — research artifact only.
 
-No production-handoff contract is laid at inception. If the operator later decides to deploy (paper or real capital), re-open [[Research-only — no production-handoff contract]] and lay the contract (template: `~/.agents/skills/gitos/references/production-handoff-contract.md`).
+No production-handoff contract is laid at inception. If the operator later decides to deploy (paper or real capital), re-open [[Research-only no production]] and lay the contract (template: `~/.agents/skills/gitos/references/production-handoff-contract.md`).
 
 ---
 

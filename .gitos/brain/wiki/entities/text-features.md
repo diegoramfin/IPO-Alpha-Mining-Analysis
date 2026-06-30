@@ -33,6 +33,8 @@ source of the feature explosion flagged in [[High Accuracy Investigation Report]
 - High-dimensional output is the overfitting root cause per
   [[High Accuracy Investigation Report]]. Aggressive PCA
   ([[Feature Engineering PCA]]) and/or feature pruning is required.
+- Distinct from [[Basic Text Features]] (basic structured text), which is
+  not a source of feature explosion.
 
 ## Related decisions
 

@@ -30,7 +30,7 @@ positions with risk management.
 
 ## Dependencies
 
-[[numpy]], [[pandas]]
+[[numpy]]
 
 ## Known constraints / invariants
 

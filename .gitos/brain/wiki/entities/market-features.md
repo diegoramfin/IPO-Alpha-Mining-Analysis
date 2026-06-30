@@ -26,7 +26,7 @@ to prevent look-ahead.
 
 ## Dependencies
 
-[[numpy]], [[pandas]]
+[[numpy]]
 
 ## Known constraints / invariants
 

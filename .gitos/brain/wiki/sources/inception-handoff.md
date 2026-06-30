@@ -34,7 +34,7 @@ brain pages that link back to it.
 - **Outcome:** A model with verified leak-free out-of-sample performance
   above a floor (floor TBD), reproducible via `run_pipeline.sh`.
 - **Production target:** No — research artifact only; no production-handoff
-  contract laid.
+  contract laid (see [[Research-only no production]]).
 - **Predecessor lessons (honor front-of-mind):** (1) watch for data leakage /
   look-ahead at every change; (2) distrust implausibly high accuracy —
   investigate before celebrating; (3) keep it simple — no redundant models,

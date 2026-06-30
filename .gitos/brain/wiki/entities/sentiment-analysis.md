@@ -9,13 +9,16 @@ updated: 2026-06-29
 
 # Sentiment Analysis
 
-Hybrid sentiment feature builder combining lexicon-based and FinBERT
-approaches (see [[Hybrid Sentiment Analysis]]).
+The MODULE that builds sentiment features from overnight news headlines.
+The cross-cutting pattern (lexicon + FinBERT combination) is documented
+separately as [[Hybrid Sentiment Analysis]]; this page is about the code
+entity only.
 
 ## Responsibilities
 
 - Produce sentiment features (e.g. `sentiment_ratio`, `sentiment_net`)
-  from overnight news headlines.
+  from overnight news headlines via the [[Hybrid Sentiment Analysis]]
+  pattern.
 - Lexicon path always available; FinBERT path optional (requires
   torch/transformers extra).
 

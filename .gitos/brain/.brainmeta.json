@@ -1,0 +1,12 @@
+{
+  "created": "2026-06-29",
+  "engine_version": 11,
+  "last_ingest": "2026-06-29",
+  "last_lint": null,
+  "counts": {
+    "sources": 7,
+    "entities": 17,
+    "concepts": 10,
+    "decisions": 3
+  }
+}

@@ -56,3 +56,6 @@ new line (do not edit the old line).
 2026-06-30 | page-update | Data Pipeline entity — WO-025 resolved (reconstructed missing functions)
 2026-06-30 | page-update | Deal Features entity — WO-027 resolved (intraday_gap target leakage removed)
 2026-06-30 | milestone | WO-003 LEAKAGE-FREE BASELINE ESTABLISHED: GradientBoosting Sharpe 0.66, Acc 74.5%, F1 0.733. Tree model accuracy dropped from 99.5% to 68-75% after removing intraday_gap target leakage. This is the real predictive power.
+2026-06-30 | reconcile | Wave 5 complete: WO-006, WO-008, WO-009, WO-014, WO-024 resolved. 35 tests pass.
+2026-06-30 | reconcile | Wave 6 complete: WO-011, WO-028 resolved. All docs updated, all tests pass.
+2026-06-30 | milestone | ALL WORK-ORDERS RESOLVED. 28 WOs completed across 6 waves. Full test suite: 35 passed, 0 failed. Pipeline runs end-to-end with leakage-free dataset.

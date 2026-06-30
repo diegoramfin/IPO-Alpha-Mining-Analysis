@@ -11,18 +11,13 @@ Role briefs: `.gitos/roles/` | Brain: `.gitos/brain/` | Handoff: `.gitos/HANDOFF
 
 | NNN | Severity | Title | Primary evidence file:line |
 |-----|----------|-------|---------------------------|
-| 024 | medium | Fix 3 API mismatches in portfolio_management.py (test failures) | tests/test_position_sizing.py |
-| 006 | medium | Switch primary metric from raw accuracy to weighted F1 + Sharpe | src/models/performance_metrics.py |
-| 008 | medium | Apply more aggressive PCA + stronger regularization to combat overfitting | src/models/feature_engineering.py:20-29 |
-| 009 | medium | Harden Data Validation with temporal-consistency + calendar edge-case checks | src/features/data_validation.py |
-| 014 | medium | Flake8 hygiene: pre-existing warnings in model_factory.py (unused imports, long lines) | src/models/model_factory.py |
-| 011 | low | Docs reconciliation: PCA docs + DEAD_CODE.md + README (max-position 25%->30%) reference removed/stale files | docs/PCA_SUMMARY.md, docs/DEAD_CODE.md, README.md |
+| (none) | | All work-orders resolved | |
 
 **Deferred (operator decision):**
 
 | NNN | Severity | Title | Notes |
 |-----|----------|-------|-------|
-| 002 | high | Set the OOS performance floor for the outcome definition | Deferred until WO-003 (leakage-free baseline) lands — see [[Hold-out and floor decisions]] |
+| 002 | high | Set the OOS performance floor for the outcome definition | Deferred until WO-003 (leakage-free baseline) lands — see [[Hold-out and floor decisions]]. Baseline now available: GradientBoosting Sharpe 0.66, Acc 74.5% |
 | 010 | medium | Reconcile max-position 25% (README) vs 30% (code) | Resolved as decision: 30% is correct, README is stale. Folded into WO-011 (docs fix). See [[Max position 30 percent]] |
 
 ---
@@ -47,6 +42,13 @@ Role briefs: `.gitos/roles/` | Brain: `.gitos/brain/` | Handoff: `.gitos/HANDOFF
 | 026 | Fix max_position_size from 25% to 30% | Wave 4 commit | Operator decision. Pipeline line 921 was stale |
 | 027 | Remove intraday_gap target leakage from deal_features.py | Wave 4 commit | CRITICAL: intraday_gap = (close-open)/open = target r_OC. 0.964 corr. Caused 99.5% accuracy |
 | 003 | Establish leakage-free baseline | Wave 4 run | GradientBoosting: Sharpe 0.66, Acc 74.5%, F1 0.733. Realistic results without target leakage |
+| 006 | Switch primary displayed metric from accuracy to weighted F1 + Sharpe | Wave 5 commit | Display reordered: Sharpe > F1 > Acc |
+| 008 | Apply more aggressive PCA + stronger regularization | Wave 5 commit | PCA default 0.95->0.90. Also fixed pipeline.py override |
+| 009 | Harden Data Validation with temporal-consistency + calendar checks | Wave 5 commit | Added 4 new validation functions |
+| 014 | Flake8 hygiene in model_factory.py | Wave 5 commit | 11 warnings fixed (unused imports, long lines, etc.) |
+| 024 | Fix API mismatches in portfolio_management.py | Wave 5 commit | Fixed 7 test failures. Real bug: _normalize_portfolio was global not per-date |
+| 011 | Docs reconciliation: PCA + DEAD_CODE + README | Wave 6 commit | Updated all 3 docs with Waves 1-5 changes |
+| 028 | Fix 4 pre-existing test failures in test_data_leakage.py | Wave 6 commit | Tests expected non-existent columns. All 9 leakage tests now pass |
 
 ---
 

@@ -38,3 +38,9 @@ new line (do not edit the old line).
 2026-06-29 | decision-record | Keep It Simple Decision (all 4 predecessor lessons)
 2026-06-29 | decision-record | Research-only — no production-handoff contract
 2026-06-29 | reconcile | inception seed complete — index + brainmeta refreshed; recommend brain_lint + prune pass
+2026-06-29 | decision-record | Hold-out and floor decisions (final WF fold; OOS floor deferred)
+2026-06-29 | decision-record | Max position 30 percent (code correct, README stale)
+2026-06-29 | page-update | Model Factory entity — WO-004 resolved (dead code removed, IsotonicRegression fixed)
+2026-06-29 | page-update | Sentiment Analysis entity — WO-012 resolved (cluster sentiment placeholders removed)
+2026-06-29 | page-update | Portfolio Management entity — max-position 30% decision recorded
+2026-06-29 | reconcile | Wave 1 complete: WO-004, WO-005, WO-012 resolved; 2 new WOs opened (013 venv, 014 flake8 hygiene)

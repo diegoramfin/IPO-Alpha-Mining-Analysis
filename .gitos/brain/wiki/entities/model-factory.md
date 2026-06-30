@@ -30,13 +30,16 @@ for a GRU path (guarded by try/except import).
 
 ## Known constraints / invariants
 
-- **DISCREPANCY:** [[README]] claims 5 production models
-  (LogisticRegression, GradientBoosting, HistGradientBoosting,
-  RandomForest, XGBoost) and that ExtraTrees/AdaBoost/MLP were removed.
-  This module STILL imports `ExtraTreesClassifier`, `AdaBoostClassifier`,
-  `MLPClassifier`, `DecisionTreeClassifier`, and attempts a torch GRU
-  import. The active config set vs. the import surface needs
-  reconciliation (see open WO).
+- The active models in `get_model_configs()` are exactly the README's 5:
+  LogisticRegression, GradientBoosting, HistGradientBoosting,
+  RandomForest, and optionally XGBoost (guarded by `HAS_XGBOOST`).
+- **WO-004 resolved (2026-06-29):** dead imports (ExtraTrees, AdaBoost,
+  MLP, DecisionTree), dead torch/GRU imports, dead `TwoStageModel` class,
+  and dead `create_model_from_params` function were removed. The latent
+  `IsotonicRegression` missing-import bug was fixed (it was used but
+  never imported — would crash on the `calibrate=True` path).
+- `IsotonicRegression` is now imported; the calibration code path is safe
+  to use.
 
 ## Related decisions
 

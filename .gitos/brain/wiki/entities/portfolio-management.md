@@ -34,8 +34,10 @@ positions with risk management.
 
 ## Known constraints / invariants
 
-- **DISCREPANCY:** [[README]] says 25% max position; code default is 30%.
-  Reconcile (see open WO).
+- **Max position size is 30%** (operator decision 2026-06-29). The code
+  default (`max_position_size=0.30`) is correct; the README's "25%" is
+  stale and will be fixed in WO-011 (docs reconciliation). See
+  [[Max position 30 percent]].
 
 ## Related decisions
 

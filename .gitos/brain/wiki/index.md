@@ -70,3 +70,5 @@ Every brain page must appear here. Orphans (pages not listed here) are flagged a
 - [[Acceptance Gates Decision]] — accepted — leakage gate + no-regression on leak-free baseline
 - [[Keep It Simple Decision]] — accepted — honor all 4 predecessor lessons; reconcile drift
 - [[Research-only no production]] — accepted — research artifact, no prod contract
+- [[Hold-out and floor decisions]] — accepted — final WF fold as hold-out; OOS floor deferred until baseline
+- [[Max position 30 percent]] — accepted — 30% is correct, README's 25% is stale

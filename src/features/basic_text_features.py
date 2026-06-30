@@ -13,11 +13,8 @@ import pandas as pd
 from sentence_transformers import SentenceTransformer
 from sklearn.cluster import KMeans
 from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.metrics import (
-    silhouette_score,
-    davies_bouldin_score,
-    calinski_harabasz_score,
-)
+from sklearn.metrics import (calinski_harabasz_score, davies_bouldin_score,
+                             silhouette_score)
 from sklearn.metrics.pairwise import cosine_similarity
 
 # Import FinBERT sentiment analysis for hybrid approach
@@ -30,7 +27,9 @@ os.environ["OMP_NUM_THREADS"] = "1"
 os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
 
 # Suppress all RuntimeWarnings from threadpoolctl (OpenMP library conflicts)
-warnings.filterwarnings("ignore", category=RuntimeWarning, module="threadpoolctl")
+warnings.filterwarnings(
+    "ignore", category=RuntimeWarning, module="threadpoolctl"
+)
 
 logger = logging.getLogger(__name__)
 
@@ -64,7 +63,9 @@ def build_tfidf_features(
     )
 
     if len(text) < cfg.tfidf_min_df:
-        logger.warning(f"Insufficient documents ({len(text)}) for TF-IDF, skipping")
+        logger.warning(
+            f"Insufficient documents ({len(text)}) for TF-IDF, skipping"
+        )
         return pd.DataFrame(index=df_news.index)
 
     try:
@@ -210,7 +211,8 @@ def build_hybrid_sentiment_features(df_news: pd.DataFrame) -> pd.DataFrame:
         and "finbert_sentiment_score" in combined.columns
     ):
         combined["sentiment_agreement"] = np.where(
-            (combined["sentiment_net"] > 0) & (combined["finbert_sentiment_score"] > 0),
+            (combined["sentiment_net"] > 0)
+            & (combined["finbert_sentiment_score"] > 0),
             1,  # Both positive
             np.where(
                 (combined["sentiment_net"] < 0)
@@ -237,7 +239,9 @@ def build_text_complexity_features(df_news: pd.DataFrame) -> pd.DataFrame:
             "text_body_words": body.str.split().str.len(),
             "text_total_words": (headline + " " + body).str.split().str.len(),
             "text_avg_word_length": (headline + " " + body).apply(
-                lambda x: (np.mean([len(w) for w in x.split()]) if x.split() else 0)
+                lambda x: (
+                    np.mean([len(w) for w in x.split()]) if x.split() else 0
+                )
             ),
             "text_has_numbers": (headline + " " + body)
             .str.contains(r"\d+")
@@ -245,7 +249,9 @@ def build_text_complexity_features(df_news: pd.DataFrame) -> pd.DataFrame:
             "text_has_dollar_sign": (headline + " " + body)
             .str.contains(r"\$")
             .astype(int),
-            "text_has_percent": (headline + " " + body).str.contains(r"%").astype(int),
+            "text_has_percent": (headline + " " + body)
+            .str.contains(r"%")
+            .astype(int),
             "text_exclamation_count": (headline + " " + body).str.count("!"),
             "text_question_count": (headline + " " + body).str.count(r"\?"),
         },
@@ -407,7 +413,9 @@ def build_clustering_features(
         logger.info(f"\nCluster Size Distribution:")
         for cluster_id, count in cluster_counts.items():
             pct = (count / len(cluster_labels)) * 100
-            logger.info(f"  Cluster {cluster_id}: {count:4d} documents ({pct:5.1f}%)")
+            logger.info(
+                f"  Cluster {cluster_id}: {count:4d} documents ({pct:5.1f}%)"
+            )
 
         # Check for imbalanced clusters
         max_size = cluster_counts.max()
@@ -427,7 +435,9 @@ def build_clustering_features(
         # One-hot encode cluster assignments
         cluster_features = {}
         for i in range(n_clusters):
-            cluster_features[f"cluster_{i}"] = (cluster_labels == i).astype(int)
+            cluster_features[f"cluster_{i}"] = (cluster_labels == i).astype(
+                int
+            )
 
         # Add raw cluster ID for potential use
         cluster_features["cluster_id"] = cluster_labels
@@ -440,7 +450,9 @@ def build_clustering_features(
     except Exception as e:
         logger.error(f"Clustering failed: {e}")
         logger.error(f"Traceback: {traceback.format_exc()}")
-        logger.error(f"Embeddings shape: {embeddings.shape}, dtype: {embeddings.dtype}")
+        logger.error(
+            f"Embeddings shape: {embeddings.shape}, dtype: {embeddings.dtype}"
+        )
         return pd.DataFrame(index=df_news.index), None
 
 
@@ -501,7 +513,9 @@ def build_cluster_sentiment(
         ).astype(int)
 
         # Merge back to original data
-        result = pd.DataFrame({"cluster_id": cluster_labels}, index=df_news.index)
+        result = pd.DataFrame(
+            {"cluster_id": cluster_labels}, index=df_news.index
+        )
         result = result.merge(cluster_stats, on="cluster_id", how="left")
 
         sentiment_df = pd.DataFrame(
@@ -514,7 +528,9 @@ def build_cluster_sentiment(
             index=df_news.index,
         )
 
-        logger.info(f"Cluster sentiment: {len(cluster_stats)} clusters analyzed")
+        logger.info(
+            f"Cluster sentiment: {len(cluster_stats)} clusters analyzed"
+        )
         logger.info(
             f"Bullish clusters: {cluster_stats['is_bullish'].sum()}, "
             f"Bearish clusters: {cluster_stats['is_bearish'].sum()}"
@@ -579,7 +595,9 @@ def build_sentence_embeddings(
         )
 
         embedding_dim = embeddings.shape[1]
-        column_names = [f"{cfg.embedding_prefix}_{i}" for i in range(embedding_dim)]
+        column_names = [
+            f"{cfg.embedding_prefix}_{i}" for i in range(embedding_dim)
+        ]
 
         embeddings_df = pd.DataFrame(
             embeddings, columns=column_names, index=df_news.index
@@ -600,7 +618,9 @@ def build_sentence_embeddings(
         logger.info(f"\nEmbedding Variance Analysis:")
         logger.info(f"  Mean variance per dimension: {mean_variance:.6f}")
         logger.info(f"  Std variance per dimension: {std_variance:.6f}")
-        logger.info(f"  → Higher variance indicates richer semantic representation")
+        logger.info(
+            f"  → Higher variance indicates richer semantic representation"
+        )
 
         # Check for low-variance dimensions (potentially uninformative)
         low_var_threshold = mean_variance * 0.1
@@ -627,7 +647,9 @@ def build_sentence_embeddings(
 
         # Pairwise similarity analysis (sample-based for efficiency)
         sample_size = min(100, len(embeddings))
-        sample_indices = np.random.choice(len(embeddings), sample_size, replace=False)
+        sample_indices = np.random.choice(
+            len(embeddings), sample_size, replace=False
+        )
         sample_embeddings = embeddings[sample_indices]
 
         # Compute cosine similarities
@@ -643,7 +665,9 @@ def build_sentence_embeddings(
             f"\nPairwise Similarity Analysis (sample of {sample_size} documents):"
         )
         logger.info(f"  Mean cosine similarity: {np.mean(pairwise_sims):.4f}")
-        logger.info(f"  Median cosine similarity: {np.median(pairwise_sims):.4f}")
+        logger.info(
+            f"  Median cosine similarity: {np.median(pairwise_sims):.4f}"
+        )
         logger.info(f"  Std cosine similarity: {np.std(pairwise_sims):.4f}")
         logger.info(f"  Min similarity: {np.min(pairwise_sims):.4f}")
         logger.info(f"  Max similarity: {np.max(pairwise_sims):.4f}")
@@ -703,7 +727,9 @@ def build_data_driven_prototype_features(
         )
 
         # Compute cosine similarity between each news item and each cluster centroid
-        logger.info(f"Computing similarity scores for {len(embeddings)} news items...")
+        logger.info(
+            f"Computing similarity scores for {len(embeddings)} news items..."
+        )
         similarity_matrix = cosine_similarity(embeddings, cluster_centroids)
 
         # Create feature names
@@ -721,7 +747,9 @@ def build_data_driven_prototype_features(
         similarity_df["proto_best_match_id"] = similarity_matrix.argmax(axis=1)
 
         # Count high-similarity matches (>0.7 threshold)
-        similarity_df["proto_high_match_count"] = (similarity_matrix > 0.7).sum(axis=1)
+        similarity_df["proto_high_match_count"] = (
+            similarity_matrix > 0.7
+        ).sum(axis=1)
 
         logger.info("=" * 80)
         logger.info("DATA-DRIVEN PROTOTYPE MATCHING EVALUATION")
@@ -740,7 +768,9 @@ def build_data_driven_prototype_features(
         )
 
         # Identify most common prototype matches
-        best_matches = similarity_df["proto_best_match_id"].value_counts().head(5)
+        best_matches = (
+            similarity_df["proto_best_match_id"].value_counts().head(5)
+        )
         logger.info(f"\nMost Common Prototype Matches:")
         for proto_id, count in best_matches.items():
             pct = (count / len(embeddings)) * 100
@@ -749,7 +779,9 @@ def build_data_driven_prototype_features(
             )
 
         high_match_pct = (
-            (similarity_df["proto_high_match_count"] > 0).sum() / len(embeddings) * 100
+            (similarity_df["proto_high_match_count"] > 0).sum()
+            / len(embeddings)
+            * 100
         )
         logger.info(f"\nHigh Similarity Matches (>0.7):")
         logger.info(
@@ -816,7 +848,9 @@ def build_temporal_novelty_features(
         # Process by symbol for efficiency
         for symbol, symbol_group in df_work.groupby("symbol", sort=False):
             symbol_df_indices = symbol_group.index.tolist()
-            symbol_positions = [index_to_position[idx] for idx in symbol_df_indices]
+            symbol_positions = [
+                index_to_position[idx] for idx in symbol_df_indices
+            ]
             symbol_embeddings = embeddings[symbol_positions]
             symbol_timestamps = symbol_group["timestamp"].values
 
@@ -835,9 +869,9 @@ def build_temporal_novelty_features(
                     continue
 
                 # Find items within lookback window
-                time_diffs = (timestamp - sorted_timestamps[:i]) / np.timedelta64(
-                    1, "D"
-                )
+                time_diffs = (
+                    timestamp - sorted_timestamps[:i]
+                ) / np.timedelta64(1, "D")
                 in_window = time_diffs <= lookback_days
 
                 if not np.any(in_window):
@@ -869,9 +903,9 @@ def build_temporal_novelty_features(
                 if len(similarities) > 0:
                     most_similar_idx = similarities.argmax()
                     most_similar_timestamp = past_timestamps[most_similar_idx]
-                    days_diff = (timestamp - most_similar_timestamp) / np.timedelta64(
-                        1, "D"
-                    )
+                    days_diff = (
+                        timestamp - most_similar_timestamp
+                    ) / np.timedelta64(1, "D")
                     days_since_similar[pos_idx] = days_diff
 
         # Create feature DataFrame
@@ -914,8 +948,12 @@ def build_temporal_novelty_features(
             f"  Repetitive items (similar past): {(1-is_novel).sum()} ({(1-is_novel).sum()/n_samples*100:.1f}%)"
         )
         logger.info(f"\nSimilarity to Past News:")
-        logger.info(f"  Mean max similarity: {max_similarity_to_past.mean():.4f}")
-        logger.info(f"  Median max similarity: {np.median(max_similarity_to_past):.4f}")
+        logger.info(
+            f"  Mean max similarity: {max_similarity_to_past.mean():.4f}"
+        )
+        logger.info(
+            f"  Median max similarity: {np.median(max_similarity_to_past):.4f}"
+        )
         logger.info(
             f"  Mean novelty score: {novelty_df['temporal_novelty_score'].mean():.4f}"
         )
@@ -930,7 +968,9 @@ def build_temporal_novelty_features(
             f"  Low novelty (<0.2): {novelty_df['temporal_novelty_low'].sum()} ({novelty_df['temporal_novelty_low'].sum()/n_samples*100:.1f}%)"
         )
         logger.info(f"\nTemporal Patterns:")
-        logger.info(f"  Mean days since similar news: {days_since_similar.mean():.2f}")
+        logger.info(
+            f"  Mean days since similar news: {days_since_similar.mean():.2f}"
+        )
         logger.info(
             f"  Items with similar news in past 3 days: {(days_since_similar <= 3).sum()}"
         )
@@ -974,7 +1014,9 @@ def build_all_advanced_features(
 
     # Semantic embeddings
     if include_embeddings:
-        embeddings_df, embeddings_array = build_sentence_embeddings(df_news, config)
+        embeddings_df, embeddings_array = build_sentence_embeddings(
+            df_news, config
+        )
         if not embeddings_df.empty:
             features.append(embeddings_df)
             logger.info(
@@ -1000,15 +1042,6 @@ def build_all_advanced_features(
         if not cluster_df.empty:
             features.append(cluster_df)
             logger.info(f"Added {len(cluster_df.columns)} clustering features")
-
-            # Cluster-based sentiment (placeholder - will be computed with returns during aggregation)
-            cluster_sentiment_df = build_cluster_sentiment(
-                df_news, cluster_df["cluster_id"], returns=None
-            )
-            features.append(cluster_sentiment_df)
-            logger.info(
-                f"Added {len(cluster_sentiment_df.columns)} cluster sentiment features"
-            )
 
     # Data-driven prototypes (uses cluster centroids - LEAKAGE-SAFE)
     # These are learned from the actual data patterns, not generic scenarios
@@ -1038,7 +1071,9 @@ def build_all_advanced_features(
         )
         if not novelty_df.empty:
             features.append(novelty_df)
-            logger.info(f"Added {len(novelty_df.columns)} temporal novelty features")
+            logger.info(
+                f"Added {len(novelty_df.columns)} temporal novelty features"
+            )
 
     # Text complexity features
     complexity_df = build_text_complexity_features(df_news)

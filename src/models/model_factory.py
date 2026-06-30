@@ -7,41 +7,27 @@ the best approach for direction classification.
 from __future__ import annotations
 
 import logging
+import warnings
 from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
+import optuna
 import pandas as pd
-from sklearn.ensemble import (
-    GradientBoostingClassifier,
-    HistGradientBoostingClassifier,
-    RandomForestClassifier,
-    ExtraTreesClassifier,
-    AdaBoostClassifier,
-)
+from sklearn.ensemble import (GradientBoostingClassifier,
+                              HistGradientBoostingClassifier,
+                              RandomForestClassifier)
+from sklearn.exceptions import DataConversionWarning
+from sklearn.isotonic import IsotonicRegression
 from sklearn.linear_model import LogisticRegression
-from sklearn.neural_network import MLPClassifier
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
-from sklearn.tree import DecisionTreeClassifier
 from sklearn.utils.class_weight import compute_sample_weight
-import optuna
 
-from src.models.performance_metrics import calculate_accuracy, calculate_f1_score
-
-import warnings
-from sklearn.exceptions import DataConversionWarning
+from src.models.performance_metrics import (calculate_accuracy,
+                                            calculate_f1_score)
 
 warnings.filterwarnings("ignore", category=UserWarning, module="sklearn")
-
-# Try to import PyTorch for GRU
-try:
-    import torch
-    import torch.nn as nn
-
-    HAS_PYTORCH = True
-except ImportError:
-    HAS_PYTORCH = False
 
 # Try to import XGBoost (optional dependency)
 try:
@@ -52,10 +38,6 @@ except ImportError:
     HAS_XGBOOST = False
 
 logger = logging.getLogger(__name__)
-
-
-# GRU implementation removed for classification
-# To be re-implemented for multi-class classification if needed.
 
 
 @dataclass
@@ -92,88 +74,6 @@ class ModelConfig:
     use_sample_weights: bool = True
     use_scaling: bool = True
     calibrate: bool = False  # Apply isotonic calibration
-
-
-class TwoStageModel:
-    """Two-stage model: binary classifier for direction + regressor for magnitude.
-
-    Stage 1: Predict direction (up/down) with balanced classification
-    Stage 2: Predict magnitude conditional on predicted direction
-    """
-
-    def __init__(
-        self,
-        classifier=None,
-        regressor_up=None,
-        regressor_down=None,
-        random_state=0,
-    ):
-        self.classifier = classifier or DecisionTreeClassifier(
-            max_depth=5,
-            min_samples_leaf=20,
-            class_weight="balanced",
-            random_state=random_state,
-        )
-        self.regressor_up = regressor_up or DecisionTreeRegressor(
-            max_depth=4, min_samples_leaf=10, random_state=random_state
-        )
-        self.regressor_down = regressor_down or DecisionTreeRegressor(
-            max_depth=4, min_samples_leaf=10, random_state=random_state
-        )
-        self.scaler = StandardScaler()
-
-    def fit(self, X, y, sample_weight=None):
-        """Fit the two-stage model."""
-        # Scale features
-        X_scaled = self.scaler.fit_transform(X)
-
-        # Stage 1: Train binary classifier for direction
-        y_direction = (y > 0).astype(int)
-        self.classifier.fit(X_scaled, y_direction, sample_weight=sample_weight)
-
-        # Stage 2: Train separate regressors for up/down
-        # Predict direction on training data
-        y_pred_direction = self.classifier.predict(X_scaled)
-
-        # Train regressor for predicted "up" cases
-        mask_up = y_pred_direction == 1
-        if mask_up.sum() > 10:  # Need minimum samples
-            X_up = X_scaled[mask_up]
-            y_up = y.iloc[mask_up] if isinstance(y, pd.Series) else y[mask_up]
-            weights_up = sample_weight[mask_up] if sample_weight is not None else None
-            self.regressor_up.fit(X_up, y_up, sample_weight=weights_up)
-
-        # Train regressor for predicted "down" cases
-        mask_down = y_pred_direction == 0
-        if mask_down.sum() > 10:
-            X_down = X_scaled[mask_down]
-            y_down = y.iloc[mask_down] if isinstance(y, pd.Series) else y[mask_down]
-            weights_down = (
-                sample_weight[mask_down] if sample_weight is not None else None
-            )
-            self.regressor_down.fit(X_down, y_down, sample_weight=weights_down)
-
-        return self
-
-    def predict(self, X):
-        """Predict using two-stage approach."""
-        X_scaled = self.scaler.transform(X)
-
-        # Stage 1: Predict direction
-        y_pred_direction = self.classifier.predict(X_scaled)
-
-        # Stage 2: Predict magnitude based on direction
-        predictions = np.zeros(len(X))
-
-        mask_up = y_pred_direction == 1
-        if mask_up.sum() > 0:
-            predictions[mask_up] = self.regressor_up.predict(X_scaled[mask_up])
-
-        mask_down = y_pred_direction == 0
-        if mask_down.sum() > 0:
-            predictions[mask_down] = self.regressor_down.predict(X_scaled[mask_down])
-
-        return predictions
 
 
 class EnsembleModel:
@@ -234,9 +134,7 @@ def optimize_threshold(
         Tuple of (optimal_threshold, best_sharpe)
     """
     from src.models.performance_metrics import (
-        classification_to_strategy_returns,
-        summarize_returns,
-    )
+        classification_to_strategy_returns, summarize_returns)
 
     # For classification, we need to test different position mappings
     # Since we have 3 classes, we test different thresholds for class 2 (Strong Up)
@@ -309,7 +207,9 @@ def optimize_hist_gradient_boosting(
             "max_iter": trial.suggest_int("max_iter", 100, 300),
             "max_depth": trial.suggest_int("max_depth", 3, 8),
             "learning_rate": trial.suggest_float("learning_rate", 0.01, 0.15),
-            "l2_regularization": trial.suggest_float("l2_regularization", 0.1, 10.0),
+            "l2_regularization": trial.suggest_float(
+                "l2_regularization", 0.1, 10.0
+            ),
             "min_samples_leaf": trial.suggest_int("min_samples_leaf", 10, 50),
             "max_bins": 128,  # Reduce memory usage
             "early_stopping": False,  # Disabled to prevent segfaults during Optuna
@@ -325,7 +225,9 @@ def optimize_hist_gradient_boosting(
 
             model.fit(X_tr_scaled, y_train, sample_weight=sample_weights)
             y_pred = model.predict(X_va_scaled)
-            accuracy = calculate_accuracy(y_val, pd.Series(y_pred, index=y_val.index))
+            accuracy = calculate_accuracy(
+                y_val, pd.Series(y_pred, index=y_val.index)
+            )
 
             return accuracy if np.isfinite(accuracy) else -np.inf
         except Exception as e:
@@ -335,7 +237,9 @@ def optimize_hist_gradient_boosting(
     study = optuna.create_study(
         direction="maximize",
         sampler=optuna.samplers.TPESampler(seed=42),
-        pruner=optuna.pruners.MedianPruner(n_startup_trials=5, n_warmup_steps=3),
+        pruner=optuna.pruners.MedianPruner(
+            n_startup_trials=5, n_warmup_steps=3
+        ),
     )
 
     optuna.logging.set_verbosity(optuna.logging.WARNING)
@@ -365,7 +269,9 @@ def optimize_gradient_boosting(
             "learning_rate": trial.suggest_float("learning_rate", 0.01, 0.2),
             "subsample": trial.suggest_float("subsample", 0.6, 1.0),
             "min_samples_leaf": trial.suggest_int("min_samples_leaf", 5, 50),
-            "min_samples_split": trial.suggest_int("min_samples_split", 10, 100),
+            "min_samples_split": trial.suggest_int(
+                "min_samples_split", 10, 100
+            ),
             "random_state": 0,
         }
 
@@ -378,7 +284,9 @@ def optimize_gradient_boosting(
 
             model.fit(X_tr_scaled, y_train, sample_weight=sample_weights)
             y_pred = model.predict(X_va_scaled)
-            accuracy = calculate_accuracy(y_val, pd.Series(y_pred, index=y_val.index))
+            accuracy = calculate_accuracy(
+                y_val, pd.Series(y_pred, index=y_val.index)
+            )
 
             return accuracy if np.isfinite(accuracy) else -np.inf
         except Exception as e:
@@ -388,7 +296,9 @@ def optimize_gradient_boosting(
     study = optuna.create_study(
         direction="maximize",
         sampler=optuna.samplers.TPESampler(seed=42),
-        pruner=optuna.pruners.MedianPruner(n_startup_trials=5, n_warmup_steps=3),
+        pruner=optuna.pruners.MedianPruner(
+            n_startup_trials=5, n_warmup_steps=3
+        ),
     )
 
     optuna.logging.set_verbosity(optuna.logging.WARNING)
@@ -425,7 +335,9 @@ def optimize_xgboost(
             "max_depth": trial.suggest_int("max_depth", 3, 10),
             "learning_rate": trial.suggest_float("learning_rate", 0.01, 0.2),
             "subsample": trial.suggest_float("subsample", 0.6, 1.0),
-            "colsample_bytree": trial.suggest_float("colsample_bytree", 0.6, 1.0),
+            "colsample_bytree": trial.suggest_float(
+                "colsample_bytree", 0.6, 1.0
+            ),
             "min_child_weight": trial.suggest_int("min_child_weight", 1, 10),
             "gamma": trial.suggest_float("gamma", 0.0, 5.0),
             "reg_alpha": trial.suggest_float("reg_alpha", 0.1, 10.0),
@@ -444,7 +356,9 @@ def optimize_xgboost(
 
             model.fit(X_tr_scaled, y_train, sample_weight=sample_weights)
             y_pred = model.predict(X_va_scaled)
-            accuracy = calculate_accuracy(y_val, pd.Series(y_pred, index=y_val.index))
+            accuracy = calculate_accuracy(
+                y_val, pd.Series(y_pred, index=y_val.index)
+            )
 
             return accuracy if np.isfinite(accuracy) else -np.inf
         except Exception as e:
@@ -454,7 +368,9 @@ def optimize_xgboost(
     study = optuna.create_study(
         direction="maximize",
         sampler=optuna.samplers.TPESampler(seed=42),
-        pruner=optuna.pruners.MedianPruner(n_startup_trials=5, n_warmup_steps=3),
+        pruner=optuna.pruners.MedianPruner(
+            n_startup_trials=5, n_warmup_steps=3
+        ),
     )
 
     optuna.logging.set_verbosity(optuna.logging.WARNING)
@@ -499,7 +415,9 @@ def optimize_random_forest(
 
             model.fit(X_tr_scaled, y_train, sample_weight=sample_weights)
             y_pred = model.predict(X_va_scaled)
-            accuracy = calculate_accuracy(y_val, pd.Series(y_pred, index=y_val.index))
+            accuracy = calculate_accuracy(
+                y_val, pd.Series(y_pred, index=y_val.index)
+            )
 
             return accuracy if np.isfinite(accuracy) else -np.inf
         except Exception as e:
@@ -509,7 +427,9 @@ def optimize_random_forest(
     study = optuna.create_study(
         direction="maximize",
         sampler=optuna.samplers.TPESampler(seed=42),
-        pruner=optuna.pruners.MedianPruner(n_startup_trials=5, n_warmup_steps=3),
+        pruner=optuna.pruners.MedianPruner(
+            n_startup_trials=5, n_warmup_steps=3
+        ),
     )
 
     optuna.logging.set_verbosity(optuna.logging.WARNING)
@@ -519,33 +439,6 @@ def optimize_random_forest(
     logger.info(f"  Best params: {study.best_params}")
 
     return study.best_params
-
-
-def create_model_from_params(model_name: str, params: dict) -> Any:
-    """Create a model instance from name and hyperparameters.
-
-    Args:
-        model_name: Name of the model
-        params: Hyperparameters dictionary
-
-    Returns:
-        Instantiated model
-    """
-    model_map = {
-        "GradientBoosting": GradientBoostingRegressor,
-        "HistGradientBoosting": HistGradientBoostingRegressor,
-        "RandomForest": RandomForestRegressor,
-        "ExtraTrees": ExtraTreesRegressor,
-    }
-
-    # Add optional dependencies if available
-    if HAS_XGBOOST:
-        model_map["XGBoost"] = xgb.XGBRegressor
-
-    if model_name not in model_map:
-        raise ValueError(f"Unknown model: {model_name}")
-
-    return model_map[model_name](**params)
 
 
 def optimize_model(
@@ -684,11 +577,6 @@ def get_model_configs() -> list[ModelConfig]:
         ),
     ]
 
-    # Add GRU if PyTorch is available
-    """
-    # Note: GRU model removed as it was configured for regression, not classification
-    # TODO: Implement GRUClassifier if needed for future use
-    """
     # Add XGBoost if available
     if HAS_XGBOOST:
         configs.append(
@@ -770,13 +658,17 @@ def train_single_model(
                     if isinstance(config.model, Pipeline):
                         # For pipelines, pass to final estimator
                         # Get the name of the last step in the pipeline
-                        final_step_name = list(config.model.named_steps.keys())[-1]
+                        final_step_name = list(
+                            config.model.named_steps.keys()
+                        )[-1]
                         fit_params = {
                             f"{final_step_name}__sample_weight": sample_weights
                         }
                         config.model.fit(X_tr, y_tr, **fit_params)
                     else:
-                        config.model.fit(X_tr, y_tr, sample_weight=sample_weights)
+                        config.model.fit(
+                            X_tr, y_tr, sample_weight=sample_weights
+                        )
                 except TypeError:
                     # Model doesn't support sample_weight
                     logger.warning(
@@ -857,7 +749,9 @@ def predict_with_model(
             y_pred = y_pred.toarray()
 
         prob_df = pd.DataFrame(
-            y_pred, index=X_pred.index, columns=[0, 1, 2]  # Classes: Down, Neutral, Up
+            y_pred,
+            index=X_pred.index,
+            columns=[0, 1, 2],  # Classes: Down, Neutral, Up
         )
 
         # Apply calibration if available (for probabilities)

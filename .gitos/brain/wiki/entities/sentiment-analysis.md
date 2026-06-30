@@ -33,9 +33,15 @@ entity only.
 
 ## Known constraints / invariants
 
-- [[High Accuracy Investigation Report]] notes "cluster sentiment features
-  are all zeros (placeholders)" — possible dead/placeholder code to
-  reconcile with the keep-it-simple discipline.
+- **WO-012 resolved (2026-06-29):** the cluster sentiment placeholder
+  features (`cluster_sentiment_mean`, `cluster_sentiment_std`,
+  `cluster_is_bullish`, `cluster_is_bearish`) were confirmed permanently
+  zero — the two-stage design (placeholder -> fill with returns) was
+  never implemented; no later aggregation step exists. The call to
+  `build_cluster_sentiment(returns=None)` was removed from
+  `build_all_advanced_features`. The `build_cluster_sentiment` function
+  itself was preserved for potential future use. This removes 4 zero
+  columns from the feature matrix.
 
 ## Related decisions
 

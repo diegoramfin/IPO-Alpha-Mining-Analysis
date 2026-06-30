@@ -62,8 +62,6 @@ dev = [
 
 models = [
     "xgboost>=1.7.0,<2.0.0",
-    "lightgbm>=3.3.0,<4.0.0", 
-    "catboost>=1.2.0,<2.0.0",
 ]
 
 torch = [

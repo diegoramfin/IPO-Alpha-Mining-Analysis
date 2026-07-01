@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-import os
 import time
 from dataclasses import dataclass
 from typing import Any
@@ -11,11 +10,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 import torch
-from transformers import (
-    AutoModelForSequenceClassification,
-    AutoTokenizer,
-    pipeline,
-)
+from transformers import pipeline
 
 logger = logging.getLogger(__name__)
 
@@ -97,13 +92,14 @@ class FinBERTSentimentAnalyzer:
             # Process in batches for efficiency
             all_results = []
             for i in range(0, len(texts), self.cfg.batch_size):
-                batch_texts = texts[i : i + self.cfg.batch_size]
+                batch_texts = texts[i:i + self.cfg.batch_size]
                 batch_results = self._pipeline(batch_texts)
                 all_results.extend(batch_results)
 
             inference_time = time.time() - start_time
             logger.info(
-                f"FinBERT inference: {len(texts)} texts in {inference_time:.2f}s"
+                f"FinBERT inference: {len(texts)} texts in "
+                f"{inference_time:.2f}s"
             )
 
             results = self._process_results(all_results)
@@ -112,7 +108,8 @@ class FinBERTSentimentAnalyzer:
             avg_time_per_text = inference_time / len(texts) * 1000
             if avg_time_per_text > 100:  # 100ms threshold
                 logger.warning(
-                    f"Slow inference detected: {avg_time_per_text:.1f}ms per text"
+                    f"Slow inference detected: "
+                    f"{avg_time_per_text:.1f}ms per text"
                 )
 
             return results
@@ -134,7 +131,9 @@ class FinBERTSentimentAnalyzer:
             if isinstance(result, list):
                 # New format: list of dicts with scores
                 scores = result
-                scores_dict = {item["label"].lower(): item["score"] for item in scores}
+                scores_dict = {
+                    item["label"].lower(): item["score"] for item in scores
+                }
 
                 # Get dominant sentiment
                 dominant = max(scores, key=lambda x: x["score"])
@@ -217,7 +216,8 @@ def build_finbert_sentiment_features(df_news: pd.DataFrame) -> pd.DataFrame:
     texts_to_analyze = text[mask].tolist()
 
     logger.info(
-        f"Analyzing sentiment for {len(texts_to_analyze)} texts with FinBERT..."
+        f"Analyzing sentiment for {len(texts_to_analyze)} texts "
+        "with FinBERT..."
     )
 
     # Initialize analyzer
@@ -276,5 +276,7 @@ def build_finbert_sentiment_features(df_news: pd.DataFrame) -> pd.DataFrame:
         )
     ).astype(int)
 
-    logger.info(f"Built {len(result_df.columns)} real FinBERT sentiment features")
+    logger.info(
+        f"Built {len(result_df.columns)} real FinBERT sentiment features"
+    )
     return result_df

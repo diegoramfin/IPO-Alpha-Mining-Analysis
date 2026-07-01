@@ -21,7 +21,8 @@ def discover_raw_paths(project_root: Path) -> RawPaths:
         raise FileNotFoundError(f"Missing prices file at: {prices}")
     if not offerings:
         raise FileNotFoundError(
-            f"Missing offerings files at: {project_root}/temp_offerings_*_anon.tsv"
+            f"Missing offerings files at: "
+            f"{project_root}/temp_offerings_*_anon.tsv"
         )
 
     return RawPaths(prices_tsv=prices, offerings_tsvs=list(offerings))

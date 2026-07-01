@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from typing import Literal
 
 import numpy as np
 import pandas as pd
@@ -32,7 +31,8 @@ class FeaturePCAReducer:
     """Apply PCA to reduce feature dimensionality while preserving variance.
 
     Handles separate PCA for embeddings vs other features to preserve
-    interpretability of non-embedding features while reducing embedding dimensions.
+    interpretability of non-embedding features while reducing
+    embedding dimensions.
     """
 
     def __init__(self, config: PCAConfig | None = None):
@@ -75,7 +75,8 @@ class FeaturePCAReducer:
         # Apply PCA to embeddings if requested
         if self.config.apply_to_embeddings and len(self.embedding_cols) > 0:
             logger.info(
-                f"\nApplying PCA to {len(self.embedding_cols)} embedding features..."
+                f"\nApplying PCA to {len(self.embedding_cols)} "
+                "embedding features..."
             )
             X_emb = X_subset[self.embedding_cols].values
 
@@ -99,12 +100,13 @@ class FeaturePCAReducer:
             logger.info(f"  Original dimensions: {len(self.embedding_cols)}")
             logger.info(f"  Reduced dimensions: {n_components}")
             logger.info(
-                f"  Reduction: {(1 - n_components/len(self.embedding_cols))*100:.1f}%"
+                f"  Reduction: "
+                f"{(1 - n_components/len(self.embedding_cols))*100:.1f}%"
             )
             logger.info(f"  Explained variance: {explained_var*100:.2f}%")
 
             # Show variance per component
-            logger.info(f"\n  Top 10 components explained variance:")
+            logger.info("\n  Top 10 components explained variance:")
             for i, var in enumerate(
                 self.embedding_pca.explained_variance_ratio_[:10]
             ):
@@ -112,7 +114,8 @@ class FeaturePCAReducer:
                     : i + 1
                 ].sum()
                 logger.info(
-                    f"    PC{i+1:2d}: {var*100:5.2f}% (cumulative: {cumsum*100:5.2f}%)"
+                    f"    PC{i+1:2d}: {var*100:5.2f}% "
+                    f"(cumulative: {cumsum*100:5.2f}%)"
                 )
 
             # Check for low-variance components
@@ -123,7 +126,8 @@ class FeaturePCAReducer:
             )
             if low_var_components > 0:
                 logger.info(
-                    f"\n  Components with <{low_var_threshold*100:.0f}% variance: {low_var_components}"
+                    f"\n  Components with <{low_var_threshold*100:.0f}% "
+                    f"variance: {low_var_components}"
                 )
 
         # Apply PCA to all features if requested (alternative approach)
@@ -153,7 +157,8 @@ class FeaturePCAReducer:
             logger.info(f"  Original dimensions: {len(feature_names)}")
             logger.info(f"  Reduced dimensions: {n_components}")
             logger.info(
-                f"  Reduction: {(1 - n_components/len(feature_names))*100:.1f}%"
+                f"  Reduction: "
+                f"{(1 - n_components/len(feature_names))*100:.1f}%"
             )
             logger.info(f"  Explained variance: {explained_var*100:.2f}%")
 
@@ -334,18 +339,19 @@ def analyze_feature_correlations(
     )
 
     if len(high_corr_pairs) > 0:
-        logger.info(f"\nTop 10 highly correlated feature pairs:")
+        logger.info("\nTop 10 highly correlated feature pairs:")
         for feat1, feat2, corr in high_corr_pairs[:10]:
             logger.info(f"  {feat1:30s} <-> {feat2:30s}: {corr:.3f}")
         logger.info(
-            f"\n  → High correlations suggest PCA could reduce redundancy"
+            "\n  → High correlations suggest PCA could reduce redundancy"
         )
     else:
         logger.info(
-            f"\n  → No highly correlated pairs found (threshold={threshold:.2f})"
+            f"\n  → No highly correlated pairs found "
+            f"(threshold={threshold:.2f})"
         )
 
-    logger.info(f"\nFeatures with highest average correlation:")
+    logger.info("\nFeatures with highest average correlation:")
     for feat, corr in avg_corr.head(10).items():
         logger.info(f"  {feat:40s}: {corr:.3f}")
 

@@ -17,10 +17,9 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-import seaborn as sns
 from sklearn.metrics import r2_score
 
-from src.utils.run_manager import RunContext, get_project_root
+from src.utils.run_manager import RunContext
 
 logger = logging.getLogger(__name__)
 
@@ -45,24 +44,29 @@ def load_predictions_with_splits(run_folder: Path) -> pd.DataFrame:
     return df
 
 
-def calculate_classification_metrics(y_true: np.ndarray, y_pred: np.ndarray) -> dict:
+def calculate_classification_metrics(
+    y_true: np.ndarray, y_pred: np.ndarray
+) -> dict:
     """Calculate classification metrics for direction predictions."""
-    from sklearn.metrics import (
-        accuracy_score,
-        precision_score,
-        recall_score,
-        f1_score,
-        confusion_matrix,
-    )
+    from sklearn.metrics import (accuracy_score, f1_score, precision_score,
+                                 recall_score)
 
     accuracy = accuracy_score(y_true, y_pred)
-    precision = precision_score(y_true, y_pred, average="weighted", zero_division=0)
-    recall = recall_score(y_true, y_pred, average="weighted", zero_division=0)
+    precision = precision_score(
+        y_true, y_pred, average="weighted", zero_division=0
+    )
+    recall = recall_score(
+        y_true, y_pred, average="weighted", zero_division=0
+    )
     f1 = f1_score(y_true, y_pred, average="weighted", zero_division=0)
 
     # Per-class metrics
-    precision_per_class = precision_score(y_true, y_pred, average=None, zero_division=0)
-    recall_per_class = recall_score(y_true, y_pred, average=None, zero_division=0)
+    precision_per_class = precision_score(
+        y_true, y_pred, average=None, zero_division=0
+    )
+    recall_per_class = recall_score(
+        y_true, y_pred, average=None, zero_division=0
+    )
     f1_per_class = f1_score(y_true, y_pred, average=None, zero_division=0)
 
     return {
@@ -76,7 +80,9 @@ def calculate_classification_metrics(y_true: np.ndarray, y_pred: np.ndarray) -> 
     }
 
 
-def calculate_regression_metrics(y_true: np.ndarray, y_pred: np.ndarray) -> dict:
+def calculate_regression_metrics(
+    y_true: np.ndarray, y_pred: np.ndarray
+) -> dict:
     """Calculate regression metrics for continuous predictions."""
     r2 = r2_score(y_true, y_pred)
     mae = np.mean(np.abs(y_true - y_pred))
@@ -97,11 +103,13 @@ def plot_single_model_predictions(
         model_name: Name of the model
         output_path: Path to save the plot
     """
-    from sklearn.metrics import confusion_matrix, classification_report
+    from sklearn.metrics import confusion_matrix
 
     fig, axes = plt.subplots(2, 2, figsize=(15, 12))
     fig.suptitle(
-        f"{model_name} - Classification Performance", fontsize=16, fontweight="bold"
+        f"{model_name} - Classification Performance",
+        fontsize=16,
+        fontweight="bold",
     )
 
     # Class labels mapping
@@ -145,10 +153,20 @@ def plot_single_model_predictions(
     width = 0.35
 
     ax.bar(
-        x - width / 2, true_counts, width, label="Actual", alpha=0.7, color=class_colors
+        x - width / 2,
+        true_counts,
+        width,
+        label="Actual",
+        alpha=0.7,
+        color=class_colors,
     )
     ax.bar(
-        x + width / 2, pred_counts, width, label="Predicted", alpha=0.5, color="gray"
+        x + width / 2,
+        pred_counts,
+        width,
+        label="Predicted",
+        alpha=0.5,
+        color="gray",
     )
     ax.set_xlabel("Class")
     ax.set_ylabel("Count")
@@ -273,7 +291,12 @@ def plot_predictions_vs_actuals(df: pd.DataFrame, output_dir: Path) -> None:
 
             # Traditional scatter plot
             ax.scatter(
-                y_true, y_pred, alpha=0.4, s=20, color=colors[split], edgecolors="none"
+                y_true,
+                y_pred,
+                alpha=0.4,
+                s=20,
+                color=colors[split],
+                edgecolors="none",
             )
 
         # Perfect prediction line
@@ -372,7 +395,11 @@ def plot_predictions_vs_actuals(df: pd.DataFrame, output_dir: Path) -> None:
                 label=f"Mean: {res_mean:.4f}",
             )
             ax.axhline(
-                y=res_mean + 2 * res_std, color="orange", linestyle=":", lw=1, alpha=0.7
+                y=res_mean + 2 * res_std,
+                color="orange",
+                linestyle=":",
+                lw=1,
+                alpha=0.7,
             )
             ax.axhline(
                 y=res_mean - 2 * res_std,
@@ -385,7 +412,9 @@ def plot_predictions_vs_actuals(df: pd.DataFrame, output_dir: Path) -> None:
 
             ax.set_xlabel("Predicted Return", fontsize=10)
             ax.set_ylabel("Residual (Actual - Predicted)", fontsize=10)
-            ax.set_title(f"{split.upper()} Residuals", fontsize=12, fontweight="bold")
+            ax.set_title(
+                f"{split.upper()} Residuals", fontsize=12, fontweight="bold"
+            )
             ax.grid(True, alpha=0.3)
             ax.legend(loc="upper right", fontsize=8)
         else:
@@ -400,7 +429,9 @@ def plot_predictions_vs_actuals(df: pd.DataFrame, output_dir: Path) -> None:
                 fontsize=12,
             )
             ax.set_title(
-                f"{split.upper()} - Classification", fontsize=12, fontweight="bold"
+                f"{split.upper()} - Classification",
+                fontsize=12,
+                fontweight="bold",
             )
 
     plt.tight_layout()
@@ -421,7 +452,6 @@ def plot_distribution_comparison(df: pd.DataFrame, output_dir: Path) -> None:
     )
 
     splits = ["train", "val", "test"]
-    colors = {"train": "#2ecc71", "val": "#3498db", "test": "#e74c3c"}
 
     for idx, split in enumerate(splits):
         ax = axes[idx]
@@ -455,7 +485,9 @@ def plot_distribution_comparison(df: pd.DataFrame, output_dir: Path) -> None:
             )
             ax.set_xticks([0, 1, 2])
             ax.set_xticklabels(
-                ["Strong Down", "Neutral", "Strong Up"], rotation=45, ha="right"
+                ["Strong Down", "Neutral", "Strong Up"],
+                rotation=45,
+                ha="right",
             )
 
             # Add statistics
@@ -481,10 +513,20 @@ def plot_distribution_comparison(df: pd.DataFrame, output_dir: Path) -> None:
 
             # Traditional histograms
             ax.hist(
-                y_true, bins=50, alpha=0.5, label="Actual", color="blue", density=True
+                y_true,
+                bins=50,
+                alpha=0.5,
+                label="Actual",
+                color="blue",
+                density=True,
             )
             ax.hist(
-                y_pred, bins=50, alpha=0.5, label="Predicted", color="red", density=True
+                y_pred,
+                bins=50,
+                alpha=0.5,
+                label="Predicted",
+                color="red",
+                density=True,
             )
 
             # Add statistics
@@ -608,7 +650,8 @@ def plot_metrics_comparison(df: pd.DataFrame, output_dir: Path) -> None:
         ):
             ax.text(
                 i,
-                ax.get_ylim()[0] + 0.02 * (ax.get_ylim()[1] - ax.get_ylim()[0]),
+                ax.get_ylim()[0]
+                + 0.02 * (ax.get_ylim()[1] - ax.get_ylim()[0]),
                 f"n={n}",
                 ha="center",
                 fontsize=8,
@@ -633,7 +676,9 @@ def plot_metrics_comparison(df: pd.DataFrame, output_dir: Path) -> None:
         if "target_class" in df.columns:
             # Classification analysis
             train_acc = (
-                metrics_df[metrics_df["split"] == "train"]["accuracy"].values[0]
+                metrics_df[metrics_df["split"] == "train"]["accuracy"].values[
+                    0
+                ]
                 if "train" in metrics_df["split"].values
                 else None
             )
@@ -660,14 +705,18 @@ def plot_metrics_comparison(df: pd.DataFrame, output_dir: Path) -> None:
                 gap = train_acc - val_acc
                 logger.info(f"\nTrain-Val Gap: {gap:.4f}")
                 if gap > 0.1:
-                    logger.info("⚠️  WARNING: Large train-val gap suggests overfitting")
+                    logger.info(
+                        "⚠️  WARNING: Large train-val gap suggests overfitting"
+                    )
                 elif gap > 0.05:
                     logger.info(
-                        "⚠️  CAUTION: Moderate train-val gap, monitor for overfitting"
+                        "⚠️  CAUTION: Moderate train-val gap, "
+                        "monitor for overfitting"
                     )
                 else:
                     logger.info(
-                        "✓ Good: Small train-val gap, no significant overfitting"
+                        "✓ Good: Small train-val gap, "
+                        "no significant overfitting"
                     )
         else:
             # Regression analysis (existing logic)
@@ -699,14 +748,18 @@ def plot_metrics_comparison(df: pd.DataFrame, output_dir: Path) -> None:
                 gap = train_r2 - val_r2
                 logger.info(f"\nTrain-Val Gap: {gap:.4f}")
                 if gap > 0.1:
-                    logger.info("⚠️  WARNING: Large train-val gap suggests overfitting")
+                    logger.info(
+                        "⚠️  WARNING: Large train-val gap suggests overfitting"
+                    )
                 elif gap > 0.05:
                     logger.info(
-                        "⚠️  CAUTION: Moderate train-val gap, monitor for overfitting"
+                        "⚠️  CAUTION: Moderate train-val gap, "
+                        "monitor for overfitting"
                     )
                 else:
                     logger.info(
-                        "✓ Good: Small train-val gap, no significant overfitting"
+                        "✓ Good: Small train-val gap, "
+                        "no significant overfitting"
                     )
 
         if val_r2 is not None and test_r2 is not None:
@@ -716,7 +769,8 @@ def plot_metrics_comparison(df: pd.DataFrame, output_dir: Path) -> None:
                 logger.info("✓ Good: Val and test performance are consistent")
             else:
                 logger.info(
-                    "⚠️  Note: Val-test performance differs, check data distribution"
+                    "⚠️  Note: Val-test performance differs, "
+                    "check data distribution"
                 )
 
     logger.info("=" * 80 + "\n")
@@ -726,10 +780,11 @@ def plot_time_series_predictions(df: pd.DataFrame, output_dir: Path) -> None:
     """Plot predictions over time to see temporal patterns."""
 
     fig, axes = plt.subplots(3, 1, figsize=(16, 12))
-    fig.suptitle("Predictions Over Time by Split", fontsize=14, fontweight="bold")
+    fig.suptitle(
+        "Predictions Over Time by Split", fontsize=14, fontweight="bold"
+    )
 
     splits = ["train", "val", "test"]
-    colors = {"train": "#2ecc71", "val": "#3498db", "test": "#e74c3c"}
 
     for idx, split in enumerate(splits):
         ax = axes[idx]
@@ -819,7 +874,8 @@ def main(run_folder: Path | None = None) -> None:
     """Main entry point for plot generation.
 
     Args:
-        run_folder: Optional path to run folder. If None, creates new run folder.
+        run_folder: Optional path to run folder. If None, creates
+            new run folder.
     """
     if run_folder is not None:
         # Use provided run folder (called from pipeline)
@@ -864,7 +920,9 @@ def _generate_plots(run_folder: Path) -> None:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Generate prediction analysis plots")
+    parser = argparse.ArgumentParser(
+        description="Generate prediction analysis plots"
+    )
     parser.add_argument(
         "--run-folder",
         type=str,

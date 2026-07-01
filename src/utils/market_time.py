@@ -4,7 +4,6 @@ from dataclasses import dataclass
 
 import pandas as pd
 
-
 NY_TZ = "America/New_York"
 
 
@@ -17,8 +16,8 @@ class SessionTimes:
 def ensure_ny_tz(ts: pd.Series) -> pd.Series:
     """Ensure timestamps are timezone-aware in NYC time.
 
-    Input data are stated to be NYC time. If timestamps are naive, we localize to
-    America/New_York. If already tz-aware, we convert to NYC.
+    Input data are stated to be NYC time. If timestamps are naive, we
+    localize to America/New_York. If already tz-aware, we convert to NYC.
     """
 
     if ts.dt.tz is None:

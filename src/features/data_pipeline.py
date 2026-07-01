@@ -24,7 +24,8 @@ def _create_direction_bins(r_OC: float) -> int:
         r_OC: Log return from open to close
 
     Returns:
-        0 for Strong Down (<-2%), 1 for Neutral (-2% to +2%), 2 for Strong Up (>+2%)
+        0 for Strong Down (<-2%), 1 for Neutral (-2% to +2%),
+        2 for Strong Up (>+2%)
     """
     if r_OC < -0.02:
         return 0  # "Strong Down"
@@ -63,7 +64,8 @@ def _align_news_to_trading_day(
         cal = calendars.get(sym)
         if cal is None:
             logger.warning(
-                f"No price calendar for symbol {sym}, dropping {len(g)} news items"
+                f"No price calendar for symbol {sym}, "
+                f"dropping {len(g)} news items"
             )
             symbols_without_calendar.append(sym)
             dropped_news_count += len(g)
@@ -89,7 +91,8 @@ def _align_news_to_trading_day(
 
     if not aligned_parts:
         logger.warning(
-            f"No news items could be aligned to trading days. Total dropped: {dropped_news_count}"
+            f"No news items could be aligned to trading days. "
+            f"Total dropped: {dropped_news_count}"
         )
         return pd.DataFrame(
             columns=list(df.columns) + ["trading_date", "prev_trading_date"]
@@ -102,7 +105,8 @@ def _align_news_to_trading_day(
 
     if initial_count > final_count:
         logger.info(
-            f"Dropped {initial_count - final_count} news items due to missing trading dates"
+            f"Dropped {initial_count - final_count} news items due to "
+            "missing trading dates"
         )
 
     if dropped_news_count > 0:
@@ -117,10 +121,12 @@ def _align_news_to_trading_day(
 
 
 def _filter_overnight_window(df_aligned: pd.DataFrame) -> pd.DataFrame:
-    """Filter news to strict overnight window: prev_close < timestamp < market_open.
+    """Filter news to strict overnight window:
+    prev_close < timestamp < market_open.
 
-    This ensures no information leakage - only news that arrived after previous close
-    and before current market open is used for prediction.
+    This ensures no information leakage - only news that arrived
+    after previous close and before current market open is used for
+    prediction.
     """
     df = df_aligned.copy()
     initial_count = len(df)
@@ -177,8 +183,8 @@ def _build_price_features(df_prices: pd.DataFrame) -> pd.DataFrame:
     df = df_prices.sort_values(["symbol", "date"]).copy()
 
     df["close_prev"] = df.groupby("symbol", sort=False)["close"].shift(1)
-    # Avoid invalid logs (non-positive prices). Note: np.where evaluates both branches,
-    # so we must mask before applying np.log.
+    # Avoid invalid logs (non-positive prices). Note: np.where
+    # evaluates both branches, so we must mask before applying np.log.
     ratio = (df["close"] / df["close_prev"]).where(
         (df["close"] > 0) & (df["close_prev"] > 0)
     )
@@ -211,7 +217,7 @@ def _aggregate_news(df_news_overnight: pd.DataFrame) -> pd.DataFrame:
     # Extract offering prices from news text
     offering_prices = extract_offering_price(df_news_overnight)
     tf["tf_offering_price"] = offering_prices
-    logger.info(f"  Added offering price extraction feature")
+    logger.info("  Added offering price extraction feature")
 
     # Advanced text features (embeddings, sentiment, complexity, entities)
     # Leakage-prone features (TF-IDF, clustering, prototypes, temporal
@@ -332,7 +338,7 @@ def _aggregate_news(df_news_overnight: pd.DataFrame) -> pd.DataFrame:
     out["first_timestamp"] = grouped["timestamp"].min().to_numpy()
     out["last_timestamp"] = grouped["timestamp"].max().to_numpy()
 
-    # Binary versions (any headline with feature) - only for basic text features
+    # Binary versions (any headline with feature) - basic text only
     basic_tf_cols = [c for c in tf.columns]
     for c in basic_tf_cols:
         out[c.replace("tf_", "tf_any_")] = (out[c] > 0).astype(int)
@@ -412,7 +418,7 @@ def build_dataset(
         f"Class distribution: {df['target_class'].value_counts().to_dict()}"
     )
 
-    # Relative/Normalized Features - normalize by symbol's historical volatility
+    # Relative/Normalized Features - normalize by symbol volatility
     logger.info("Building relative and normalized features...")
     df["r_CO_normalized"] = df["r_CO"] / (
         df["vol20_cc"] + 1e-8
@@ -450,7 +456,8 @@ def build_dataset(
             df["ne_has_any_major_underwriter"] * df["ne_deal_type_pipe"]
         )
 
-    # Offering Discount Features - advanced discount analysis with stationarity handling
+    # Offering Discount Features - discount analysis with
+    # stationarity handling
     logger.info("Building offering discount features...")
     df = build_offering_discount_features(df)
 

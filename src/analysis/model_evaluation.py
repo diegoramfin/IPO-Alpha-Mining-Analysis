@@ -10,7 +10,6 @@ import numpy as np
 import pandas as pd
 import seaborn as sns
 
-from src.models.metrics import calculate_rmse
 from src.utils.run_manager import RunContext, get_project_root
 
 logger = logging.getLogger(__name__)
@@ -198,13 +197,17 @@ def print_model_comparison(results: pd.DataFrame) -> None:
     test_results = test_results.sort_values("sharpe", ascending=False)
 
     logger.info(
-        f"{'Model':<22} {'Mean Return':>13} {'Sharpe':>10} {'Annual Sharpe':>14} {'Hit Rate':>11}"
+        f"{'Model':<22} {'Mean Return':>13} {'Sharpe':>10} "
+        f"{'Annual Sharpe':>14} {'Hit Rate':>11}"
     )
     logger.info("-" * 80)
 
     for _, row in test_results.iterrows():
         logger.info(
-            f"{row['model']:<22} {row['mean']:>13.4f} {row['sharpe']:>10.4f} {row['sharpe_annual']:>14.4f} {row['hit_rate']:>11.3f}"
+            f"{row['model']:<22} {row['mean']:>13.4f} "
+            f"{row['sharpe']:>10.4f} "
+            f"{row['sharpe_annual']:>14.4f} "
+            f"{row['hit_rate']:>11.3f}"
         )
 
     # Dynamically find the ML model (not a baseline)
@@ -232,12 +235,14 @@ def print_model_comparison(results: pd.DataFrame) -> None:
         f"  {ml_model_name} Sharpe vs Always Short:       {sharpe_diff:>+8.4f}"
     )
     logger.info(
-        f"  {ml_model_name} Mean Return vs Always Short:  {mean_diff:>+8.4f}"
+        f"  {ml_model_name} Mean Return vs Always Short:  "
+        f"{mean_diff:>+8.4f}"
     )
 
     if abs(sharpe_diff) < 0.05:
         logger.info(
-            f"⚠️  {ml_model_name} provides NO meaningful improvement over 'always short' baseline"
+            f"⚠️  {ml_model_name} provides NO meaningful "
+            "improvement over 'always short' baseline"
         )
     elif sharpe_diff > 0:
         logger.info(
@@ -264,14 +269,17 @@ def print_yearly_analysis(df: pd.DataFrame) -> None:
     yearly = yearly.reset_index()
 
     logger.info(
-        f"\n{'Year':<8} {'N':>6} {'Mean r_OC':>13} {'Std r_OC':>13} {'Mean r_CO':>13}"
+        f"\n{'Year':<8} {'N':>6} {'Mean r_OC':>13} "
+        f"{'Std r_OC':>13} {'Mean r_CO':>13}"
     )
     logger.info("-" * 80)
 
     for _, row in yearly.iterrows():
         logger.info(
             f"{int(row['year']):<8} {int(row['r_OC_count']):>6} "
-            f"{row['r_OC_mean']:>13.4f} {row['r_OC_std']:>13.4f} {row['r_CO_mean']:>13.4f}"
+            f"{row['r_OC_mean']:>13.4f} "
+            f"{row['r_OC_std']:>13.4f} "
+            f"{row['r_CO_mean']:>13.4f}"
         )
 
 
@@ -299,7 +307,8 @@ def print_volatility_regime_analysis(df: pd.DataFrame) -> None:
 
     for regime, row in regime_stats.iterrows():
         logger.info(
-            f"{regime:<14} {int(row['count']):>6} {row['mean']:>13.4f} {row['std']:>13.4f}"
+            f"{regime:<14} {int(row['count']):>6} "
+            f"{row['mean']:>13.4f} {row['std']:>13.4f}"
         )
 
 
@@ -368,7 +377,10 @@ def create_cumulative_returns_plot(
     output_dir: Path,
     run_folder: Path | None = None,
 ) -> None:
-    """Create cumulative log returns plot for model vs baselines with equal-weight portfolio allocation."""
+    """Create cumulative log returns plot for model vs baselines.
+
+    Uses equal-weight portfolio allocation.
+    """
     logger.info("Creating cumulative returns plot...")
 
     # Dynamically detect ML model name from results
@@ -378,7 +390,7 @@ def create_cumulative_returns_plot(
         ml_models["model"].iloc[0] if len(ml_models) > 0 else "Model"
     )
 
-    # Try to load predictions from run folder first, then fallback to processed dir
+    # Try to load predictions from run folder first, then fallback
     if run_folder is not None:
         pred_path = run_folder / "predictions.csv"
     else:
@@ -459,9 +471,10 @@ def create_cumulative_returns_plot(
     )
 
     ax.set_xlabel("Date", fontsize=12)
-    ax.set_ylabel("Cumulative Return (Equal-Weight Portfolio)", fontsize=12)
+    ax.set_ylabel("Cumulative Return (Equal-Wt Portfolio)", fontsize=12)
     ax.set_title(
-        "Cumulative Returns Over Time (Walk-Forward Test Sets)\nEqual-Weight Allocation Across Concurrent Trades",
+        "Cumulative Returns Over Time (Walk-Forward Test Sets)\n"
+        "Equal-Weight Allocation Across Concurrent Trades",
         fontsize=14,
         fontweight="bold",
     )
@@ -475,7 +488,8 @@ def create_cumulative_returns_plot(
     ax.text(
         0.02,
         0.02,
-        f"Final Returns:\nModel: {final_model:.3f}\nAlways Short: {final_short:.3f}",
+        f"Final Returns:\nModel: {final_model:.3f}\n"
+        f"Always Short: {final_short:.3f}",
         transform=ax.transAxes,
         fontsize=10,
         verticalalignment="bottom",
@@ -573,7 +587,8 @@ def main(run_folder: Path | None = None) -> None:
     """Main entry point for results evaluation.
 
     Args:
-        run_folder: Optional path to run folder. If None, creates new run folder.
+        run_folder: Optional path to run folder. If None, creates
+            new run folder.
     """
     if run_folder is not None:
         # Use provided run folder (called from pipeline)
@@ -609,7 +624,8 @@ def _run_evaluation(run_folder: Path) -> None:
 
     logger.info(f"\nDataset: {df.shape[0]} news-days")
     logger.info(
-        f"Date range: {df['trading_date'].min().date()} to {df['trading_date'].max().date()}"
+        f"Date range: {df['trading_date'].min().date()} to "
+        f"{df['trading_date'].max().date()}"
     )
 
     print_performance_summary(results)

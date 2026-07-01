@@ -9,13 +9,12 @@ import numpy as np
 import pandas as pd
 from sklearn.ensemble import (GradientBoostingClassifier,
                               HistGradientBoostingClassifier)
-from sklearn.preprocessing import StandardScaler
 from sklearn.utils.class_weight import compute_sample_weight
 from tabulate import tabulate
 
 from src.analysis.visualization import plot_single_model_predictions
 from src.models.feature_engineering import FeaturePCAReducer, PCAConfig
-from src.models.model_factory import (EnsembleModel, ModelConfig, OptunaConfig,
+from src.models.model_factory import (EnsembleModel, OptunaConfig,
                                       get_model_configs, optimize_model,
                                       optimize_threshold, predict_with_model,
                                       train_single_model)
@@ -223,10 +222,12 @@ def train_models_walk_forward(
         df: Full dataset
         pca_config: Optional PCA configuration
         model_names: Optional list of model names to include (default: all)
-        optimize_thresholds: If True, optimize decision threshold for each model
+        optimize_thresholds: If True, optimize decision threshold for
+            each model
         optuna_config: Optional Optuna configuration for hyperparameter tuning
         include_ensemble: If True, add ensemble of top models
-        save_plots: If True, save prediction plots (only after all splits complete)
+        save_plots: If True, save prediction plots (only after all
+            splits complete)
         plot_dir: Directory to save plots
         use_position_sizing: If True, use Paleologo position sizing heuristics
         position_config: Optional position sizing configuration
@@ -272,7 +273,8 @@ def train_models_walk_forward(
             )
         position_sizer = PaleologoPositionSizer(position_config)
         logger.info(
-            f"Paleologo position sizing enabled: method={position_config.sizing_method}, "
+            f"Paleologo position sizing enabled: "
+            f"method={position_config.sizing_method}, "
             f"max_pos={position_config.max_position_size:.2f}, "
             f"min_conf={position_config.min_confidence_threshold:.2f}"
         )
@@ -304,7 +306,7 @@ def train_models_walk_forward(
 
         # Apply PCA if configured
         if pca_config is not None:
-            logger.info(f"Applying PCA...")
+            logger.info("Applying PCA...")
             pca_reducer = FeaturePCAReducer(pca_config)
             X_tr = pca_reducer.fit_transform(X_tr, feats)
             X_va = pca_reducer.transform(X_va, feats)
@@ -409,7 +411,7 @@ def train_models_walk_forward(
                     trading_dates = df_split["trading_date"]
                     actual_returns = df_split["r_OC"]
 
-                    # Use position sizing if enabled, otherwise use legacy method
+                    # Use position sizing if enabled, else legacy method
                     if use_position_sizing and position_sizer is not None:
                         strat = calculate_strategy_returns_with_paleologo(
                             y_true=actual_returns,
@@ -449,7 +451,7 @@ def train_models_walk_forward(
                         strat,
                         events_per_year=events_per_year,
                         trading_dates=trading_dates,
-                        actual_returns=actual_returns,  # Pass actual returns for baseline
+                        actual_returns=actual_returns,  # baseline
                     )
                     metrics["split"] = split_name
                     metrics["model"] = config.name
@@ -512,7 +514,8 @@ def train_models_walk_forward(
                 logger.error(f"  ✗ {config.name} failed: {e}")
                 logger.error(f"  ✗ Error type: {type(e).__name__}")
                 logger.error(
-                    f"  ✗ Shape info: X_tr={X_tr.shape if 'X_tr' in locals() else 'N/A'}, "
+                    f"  ✗ Shape info: "
+                    f"X_tr={X_tr.shape if 'X_tr' in locals() else 'N/A'}, "
                     f"y_tr={y_tr.shape if 'y_tr' in locals() else 'N/A'}"
                 )
 
@@ -616,7 +619,7 @@ def train_models_walk_forward(
                         strat,
                         events_per_year=events_per_year,
                         trading_dates=trading_dates,
-                        actual_returns=actual_returns,  # Pass actual returns for baseline
+                        actual_returns=actual_returns,  # baseline
                     )
                     metrics["split"] = split_name
                     metrics["model"] = ensemble_name
@@ -717,7 +720,8 @@ def train_models_walk_forward(
                 )
 
                 logger.info(
-                    f"  ✅ Generated plot for {model_name} ({len(y_true_all)} total test samples)"
+                    f"  ✅ Generated plot for {model_name} "
+                    f"({len(y_true_all)} total test samples)"
                 )
 
             except Exception as e:
@@ -906,19 +910,20 @@ def main() -> None:
                 model_trials={},
             )
 
-            # Train all models with threshold optimization, tuning, and ensemble
+            # Train all models with threshold optimization, tuning,
+            # and ensemble
             results = train_models_walk_forward(
                 df,
                 pca_config=pca_config,
                 optimize_thresholds=True,
-                optuna_config=optuna_config,  # Centralized Optuna configuration
+                optuna_config=optuna_config,  # Optuna config
                 include_ensemble=True,
                 save_plots=True,  # Save prediction vs actuals plots
                 plot_dir=plot_dir,  # Save to run's plots folder
-                use_position_sizing=True,  # Enable Paleologo position sizing
+                use_position_sizing=True,  # Paleologo sizing
                 position_config=create_paleologo_config(
-                    sizing_method="risk_parity",  # Paleologo's preferred method
-                    max_position_size=0.30,  # 30% max position (operator decision)
+                    sizing_method="risk_parity",  # Preferred method
+                    max_position_size=0.30,  # 30% max position
                     target_leverage=1.0,
                 ),
             )
@@ -940,7 +945,8 @@ def main() -> None:
             if not test_results.empty:
                 best_model = test_results.loc[test_results["sharpe"].idxmax()]
                 logger.info(
-                    f"Best model: {best_model['model']} (Sharpe: {best_model['sharpe']:.3f})"
+                    f"Best model: {best_model['model']} "
+                    f"(Sharpe: {best_model['sharpe']:.3f})"
                 )
 
             logger.info("✅ Pipeline completed successfully!")

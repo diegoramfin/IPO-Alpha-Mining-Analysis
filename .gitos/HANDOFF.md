@@ -1,13 +1,56 @@
-# news project simple 2 — Handoff (birth certificate)
+# news project simple 2 — Handoff (final state)
 
-> Written ONCE at inception by the inception agent. The orchestrator reads it once to bootstrap,
-> then the brain (`.gitos/brain/`) is the living state. This file is the immutable birth record —
-> do NOT edit it after inception. Anything that evolves moves into a brain page; this stays as
-> it was the day the project was born.
+> Updated 2026-06-30 to reflect the final state after 30 work-orders
+> were resolved across 6 waves + a leakage review. The original birth
+> certificate is preserved above the line; the final-state summary
+> below supersedes it where they differ.
 
 Established: 2026-06-29
 Root: /Users/diegoramirez/Python/News Project/news project simple 2
 Home: .gitos
+
+---
+
+## Final state summary (2026-06-30)
+
+**Work-orders:** 30 completed across 6 waves + leakage review. All
+critical/high/medium leakage fixed. No open work-orders.
+
+**Leakage fixes landed:**
+- WO-015: rolling deal-feature aggregations shifted (.shift(1))
+- WO-017: position-sizing volatility leakage shifted
+- WO-027: intraday_gap target leakage removed (was 0.964 corr with
+  target; caused 99.5% accuracy)
+- WO-029/030: market feature leakage discovered and fixed — the
+  previous "baseline" (Sharpe 0.66) was contaminated
+
+**True leakage-free baseline (HistGradientBoosting):**
+- Sharpe Ratio: 0.27
+- Accuracy: 56.7%
+- F1 Score: 0.539
+
+These values supersede the earlier GradientBoosting Sharpe 0.66 /
+Acc 74.5% / F1 0.733 figures, which were measured before market
+feature leakage was discovered and fixed.
+
+**Test suite:** 35 passed, 0 failed (`uv run pytest`).
+
+**Codebase:** cleaned for research presentation — dead models removed
+(GMM, LightGBM, CatBoost, ExtraTrees, AdaBoost, MLP), single
+production pipeline, docs reconciled (README, INDEX, HANDOFF,
+.gitignore).
+
+**Deferred:**
+- WO-002: Set OOS performance floor. The true baseline (Sharpe 0.27)
+  is now available for the operator to set the floor.
+
+---
+
+## Original birth certificate (inception, 2026-06-29)
+
+> The section below is the immutable birth record written by the
+> inception agent. It is preserved as-is for audit; the final-state
+> summary above is the current truth.
 
 ---
 

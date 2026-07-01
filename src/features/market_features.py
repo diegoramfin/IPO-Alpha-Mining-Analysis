@@ -43,7 +43,8 @@ def build_technical_features(
     - Price gaps
 
     Args:
-        df_prices: DataFrame with columns [symbol, date, open, high, low, close, volume]
+        df_prices: DataFrame with columns [symbol, date, open, high,
+            low, close, volume]
         config: Configuration for feature parameters
 
     Returns:

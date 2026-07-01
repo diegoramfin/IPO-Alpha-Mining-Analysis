@@ -17,7 +17,8 @@ def _load_processed(project_root: Path) -> tuple[pd.DataFrame, pd.DataFrame]:
 
     if not ds_path.exists() or not news_path.exists():
         raise FileNotFoundError(
-            "Missing processed outputs. Run: python -m src.features.build_dataset"
+            "Missing processed outputs. Run: "
+            "python -m src.features.build_dataset"
         )
 
     df = pd.read_csv(ds_path)

@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -77,7 +76,8 @@ class PaleologoPositionSizer:
             Series of position sizes following Paleologo heuristics
         """
         logger.info(
-            f"Calculating positions using {self.config.sizing_method} heuristic..."
+            "Calculating positions using %s heuristic...",
+            self.config.sizing_method,
         )
 
         # Step 1: Convert predictions to alpha signals
@@ -208,9 +208,10 @@ class PaleologoPositionSizer:
         return positions * vol_scaling
 
     def _proportional_sizing(self, alpha_signals: pd.Series) -> pd.Series:
-        """Proportional sizing: position ∝ alpha.
+        """Proportional sizing: position proportional to alpha.
 
-        Paleologo's simplest heuristic - allocate in proportion to signal strength.
+        Paleologo's simplest heuristic - allocate in proportion
+        to signal strength.
         """
         return alpha_signals.copy()
 

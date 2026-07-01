@@ -54,12 +54,16 @@ The pipeline evaluates 5 production models using walk-forward validation:
 | RandomForest | Ensemble | Robust, feature importance |
 | XGBoost | Ensemble | Performance optimized |
 
-### Leakage-Free Baseline (GradientBoosting)
+### Leakage-Free Baseline (HistGradientBoosting)
 
-Walk-forward validation results after removing target leakage:
-- **Sharpe Ratio**: 0.66
-- **Accuracy**: 74.5%
-- **F1 Score**: 0.733
+Walk-forward validation results after removing target leakage and
+market feature leakage (WO-029/030):
+- **Sharpe Ratio**: 0.27
+- **Accuracy**: 56.7%
+- **F1 Score**: 0.539
+
+The previous values (Sharpe 0.66, Acc 74.5%, F1 0.733) were from
+before market feature leakage was discovered and fixed.
 
 ## 🏗️ Architecture
 

@@ -45,7 +45,7 @@ The implementation provides:
    - Prevents data leakage
 
 3. **Flexible configuration**
-   - Specify variance threshold (e.g., 0.95 = retain 95% variance)
+   - Specify variance threshold (e.g., 0.90 = retain 90% variance)
    - Or specify exact number of components (e.g., 50)
    - Optional whitening for decorrelation
 
@@ -65,7 +65,7 @@ from src.models.dimensionality_reduction import PCAConfig
 
 # Configure PCA
 pca_config = PCAConfig(
-    n_components=0.95,  # Retain 95% of variance
+    n_components=0.90,  # Retain 90% of variance
     apply_to_embeddings=True,  # Apply only to embeddings
     apply_to_all_features=False,
     whiten=False,
@@ -85,7 +85,7 @@ results = train_and_evaluate(
 #### `PCAConfig` Parameters
 
 - **`n_components`**: `int | float | None`
-  - If `float` (0-1): Retain this fraction of variance (e.g., 0.95 = 95%)
+  - If `float` (0-1): Retain this fraction of variance (e.g., 0.90 = 90%)
   - If `int`: Use exactly this many components (e.g., 50)
   - If `None`: Use all components (no reduction)
 
@@ -109,7 +109,7 @@ results = train_and_evaluate(
 #### Configuration 1: Conservative (Recommended Starting Point)
 ```python
 PCAConfig(
-    n_components=0.95,  # Retain 95% variance
+    n_components=0.90,  # Retain 90% variance
     apply_to_embeddings=True,
     apply_to_all_features=False,
     whiten=False,
@@ -117,7 +117,7 @@ PCAConfig(
 )
 ```
 - **Expected reduction**: 384 dims → ~80-120 dims
-- **Preserves**: 95% of embedding variance
+- **Preserves**: 90% of embedding variance
 - **Keeps**: All other features unchanged
 
 #### Configuration 2: Aggressive Reduction
@@ -151,7 +151,7 @@ PCAConfig(
 #### Configuration 4: With Whitening
 ```python
 PCAConfig(
-    n_components=0.95,
+    n_components=0.90,
     apply_to_embeddings=True,
     apply_to_all_features=False,
     whiten=True,  # Decorrelate and normalize
@@ -180,11 +180,11 @@ python examples/pca_experiments.py
 
 This will run 6 experiments:
 1. Baseline (no PCA)
-2. PCA on embeddings (95% variance)
+2. PCA on embeddings (90% variance)
 3. PCA on embeddings (90% variance)
 4. PCA on embeddings (50 components)
-5. PCA on embeddings (95% variance + whitening)
-6. PCA on all features (95% variance)
+5. PCA on embeddings (90% variance + whitening)
+6. PCA on all features (90% variance)
 
 Results saved to: `data/processed/pca_experiments/`
 
@@ -206,7 +206,7 @@ Applying PCA to 384 embedding features...
   Original dimensions: 384
   Reduced dimensions: 87
   Reduction: 77.3%
-  Explained variance: 95.00%
+  Explained variance: 90.00%
 
   Top 10 components explained variance:
     PC 1:  8.45% (cumulative:  8.45%)
@@ -242,7 +242,7 @@ With PCA, you should see:
 - Embeddings already well-regularized
 
 **Solutions:**
-- Increase `n_components` (e.g., 0.95 → 0.98)
+- Increase `n_components` (e.g., 0.90 → 0.98)
 - Disable whitening (`whiten=False`)
 - Try applying PCA to all features instead
 
@@ -253,7 +253,7 @@ With PCA, you should see:
 - Variance threshold too high
 
 **Solutions:**
-- Lower variance threshold (e.g., 0.95 → 0.90)
+- Lower variance threshold (e.g., 0.90 → 0.85)
 - Specify fixed number of components (e.g., 50)
 - Check explained variance plot to find elbow
 

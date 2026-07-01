@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from typing import Dict, List, Tuple
+from typing import Tuple
 
 import numpy as np
 import pandas as pd
@@ -43,7 +43,7 @@ def calculate_rolling_hurst(series: pd.Series, window: int = 20) -> pd.Series:
             hurst = poly[0] * 2.0
 
             return hurst
-        except:
+        except Exception:
             return np.nan
 
     return (
@@ -70,7 +70,7 @@ def check_stationarity(
         p_value = result[1]
         is_stationary = p_value < alpha
         return is_stationary, p_value
-    except:
+    except Exception:
         return False, np.nan
 
 
@@ -79,7 +79,8 @@ def make_stationary(series: pd.Series, method: str = "auto") -> pd.Series:
 
     Args:
         series: Time series data
-        method: Transformation method ('auto', 'diff', 'log_diff', 'pct_change')
+        method: Transformation method ('auto', 'diff',
+            'log_diff', 'pct_change')
 
     Returns:
         Stationary series
@@ -189,10 +190,12 @@ def build_offering_discount_features(df: pd.DataFrame) -> pd.DataFrame:
                     )
 
         logger.info(
-            f"    Added {len([c for c in df_features.columns if 'offdiscount' in c])} discount quantile features"
+            "    Added %d discount quantile features",
+            len([c for c in df_features.columns if "offdiscount" in c]),
         )
 
-    # 2. Delta of current offering discount - previous (both close_prev and open)
+    # 2. Delta of current offering discount - previous
+    #    (both close_prev and open)
     if "tf_offering_price" in df.columns and "close_prev" in df.columns:
         logger.info("  Computing offering discount deltas...")
 
@@ -233,10 +236,12 @@ def build_offering_discount_features(df: pd.DataFrame) -> pd.DataFrame:
                 df_features[stat_col] = make_stationary(df_features[delta_col])
 
         logger.info(
-            f"    Added {len([c for c in df_features.columns if 'offdiscount_delta' in c])} discount delta features"
+            "    Added %d discount delta features",
+            len([c for c in df_features.columns if "offdiscount_delta" in c]),
         )
 
-    # 3. Rolling Hurst exponent of offering discount (both close_prev and open)
+    # 3. Rolling Hurst exponent of offering discount
+    #    (both close_prev and open)
     if "tf_offering_price" in df.columns and "close_prev" in df.columns:
         logger.info("  Computing offering discount Hurst exponent...")
 
@@ -268,10 +273,12 @@ def build_offering_discount_features(df: pd.DataFrame) -> pd.DataFrame:
                 )
 
         logger.info(
-            f"    Added {len([c for c in df_features.columns if 'offdiscount_hurst' in c])} Hurst features"
+            "    Added %d Hurst features",
+            len([c for c in df_features.columns if "offdiscount_hurst" in c]),
         )
 
-    # 4. Offering discount and volume interaction features (both close_prev and open)
+    # 4. Offering discount and volume interaction features
+    #    (both close_prev and open)
     if "tf_offering_price" in df.columns and "close_prev" in df.columns:
         logger.info("  Computing offering discount-volume interactions...")
 
@@ -337,7 +344,14 @@ def build_offering_discount_features(df: pd.DataFrame) -> pd.DataFrame:
                         df_features[corr_col] = rolling_corr
 
         logger.info(
-            f"    Added {len([c for c in df_features.columns if 'offdiscount_' in c and 'volume' in c])} volume interaction features"
+            "    Added %d volume interaction features",
+            len(
+                [
+                    c
+                    for c in df_features.columns
+                    if "offdiscount_" in c and "volume" in c
+                ]
+            ),
         )
 
     # 5. Offering price at open vs news price comparison
@@ -398,7 +412,8 @@ def build_offering_discount_features(df: pd.DataFrame) -> pd.DataFrame:
             )
 
         logger.info(
-            f"    Added {len([c for c in df_features.columns if 'offprice' in c])} offering price comparison features"
+            "    Added %d offering price comparison features",
+            len([c for c in df_features.columns if "offprice" in c]),
         )
 
     # 6. Stationarity checks and transformations
@@ -425,7 +440,8 @@ def build_offering_discount_features(df: pd.DataFrame) -> pd.DataFrame:
                 stationary_features_added += 2
 
     logger.info(
-        f"    Added {stationary_features_added} stationarity flag features"
+        "    Added %d stationarity flag features",
+        stationary_features_added,
     )
 
     # 7. Advanced temporal features (both close_prev and open)
@@ -501,7 +517,18 @@ def build_offering_discount_features(df: pd.DataFrame) -> pd.DataFrame:
                 )
 
         logger.info(
-            f"    Added {len([c for c in df_features.columns if any(x in c.lower() for x in ['momentum', 'volatility', 'decay']) and 'offdiscount' in c])} temporal features"
+            "    Added %d temporal features",
+            len(
+                [
+                    c
+                    for c in df_features.columns
+                    if any(
+                        x in c.lower()
+                        for x in ["momentum", "volatility", "decay"]
+                    )
+                    and "offdiscount" in c
+                ]
+            ),
         )
 
     # Count total new features
@@ -535,7 +562,7 @@ def main():
 
     # Show new features
     new_features = [c for c in df_features.columns if c not in df.columns]
-    print(f"✅ Added {len(new_features)} new offering discount features:")
+    print("Added {} new offering discount features:".format(len(new_features)))
 
     # Group by feature type
     feature_groups = {
@@ -562,7 +589,7 @@ def main():
             if len(features) > 3:
                 print(f"    ... and {len(features) - 3} more")
 
-    print(f"\n🎉 Offering discount features built successfully!")
+    print("\nOffering discount features built successfully!")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,132 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src"]
+
+[project]
+name = "news-trading-project"
+version = "0.1.0"
+description = "News-based trading strategy with machine learning models"
+readme = "README.md"
+requires-python = ">=3.11"
+license = {text = "MIT"}
+authors = [
+    {name = "Diego Ramirez", email = "diego@example.com"},
+]
+keywords = ["trading", "machine-learning", "news", "finance"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Financial and Insurance Industry",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Topic :: Office/Business :: Financial :: Investment",
+]
+
+dependencies = [
+    # Core data processing - minimal versions that work together
+    "numpy>=1.24.0,<2.0.0",
+    "pandas>=2.0.0,<3.0.0",
+    "scipy>=1.10.0,<2.0.0",
+    
+    # Machine learning - aligned versions
+    "scikit-learn>=1.3.0,<2.0.0",
+    "optuna>=3.0.0,<4.0.0",
+    
+    # Text processing - minimal working versions (without torch)
+    "nltk>=3.8.0,<4.0.0",
+    "regex>=2023.0.0,<2024.0.0",
+    
+    # Visualization
+    "matplotlib>=3.7.0,<4.0.0",
+    "seaborn>=0.12.0,<1.0.0",
+    
+    # Utilities
+    "tqdm>=4.65.0,<5.0.0",
+    "tabulate>=0.9.0,<1.0.0",
+    "python-dateutil>=2.8.0,<3.0.0",
+    "pytz>=2023.0.0,<2024.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "black>=23.0.0,<24.0.0",
+    "flake8>=6.0.0,<7.0.0",
+    "pytest>=7.0.0,<8.0.0",
+    "pytest-cov>=4.0.0,<5.0.0",
+    "jupyter>=1.0.0,<2.0.0",
+    "ipykernel>=6.0.0,<7.0.0",
+]
+
+models = [
+    "xgboost>=1.7.0,<2.0.0",
+]
+
+torch = [
+    "torch>=2.0.0,<3.0.0; sys_platform == 'darwin' and platform_machine == 'arm64'",
+    "torch>=2.0.0,<2.5.0; sys_platform == 'darwin' and platform_machine == 'x86_64'",
+    "torch>=2.0.0,<3.0.0; sys_platform != 'darwin'",
+    "transformers>=4.30.0,<5.0.0",
+    "sentence-transformers>=2.2.0,<3.0.0",
+]
+
+finbert = [
+    "torch>=2.0.0,<3.0.0; sys_platform == 'darwin' and platform_machine == 'arm64'",
+    "torch>=2.0.0,<2.5.0; sys_platform == 'darwin' and platform_machine == 'x86_64'",
+    "torch>=2.0.0,<3.0.0; sys_platform != 'darwin'",
+    "transformers>=4.30.0,<5.0.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/diegoramirez/news-trading"
+Repository = "https://github.com/diegoramirez/news-trading"
+Issues = "https://github.com/diegoramirez/news-trading/issues"
+
+[dependency-groups]
+dev = [
+    "black>=23.0.0,<24.0.0",
+    "flake8>=6.0.0,<7.0.0",
+    "pytest>=7.0.0,<8.0.0",
+    "pytest-cov>=4.0.0,<5.0.0",
+    "jupyter>=1.0.0,<2.0.0",
+    "ipykernel>=6.0.0,<7.0.0",
+]
+
+[tool.black]
+line-length = 79
+target-version = ['py311']
+include = '\.pyi?$'
+extend-exclude = '''
+/(
+  # directories
+  \.eggs
+  | \.git
+  | \.hg
+  | \.mypy_cache
+  | \.tox
+  | \.venv
+  | build
+  | dist
+)/
+'''
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py", "*_test.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+addopts = "--cov=src --cov-report=term-missing --cov-report=html"
+
+[tool.flake8]
+max-line-length = 79
+extend-ignore = ["E203", "W503"]
+exclude = [
+    ".git",
+    "__pycache__",
+    "build",
+    "dist",
+    ".venv",
+    ".eggs",
+]

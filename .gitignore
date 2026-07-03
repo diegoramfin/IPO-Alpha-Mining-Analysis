@@ -13,7 +13,9 @@ __pycache__/
 .venv/
 
 # Data — kept on disk only; not versioned (operator decision at inception)
-data/
+# Exception: raw data is versioned
+data/processed/
+data/runs/
 
 # Editors / OS
 .idea/
@@ -26,10 +28,6 @@ Thumbs.db
 .coverage
 htmlcov/
 
-# Run outputs (large, regenerable)
-data/runs/
-
 # Brain extracted-text cache (regenerable from raw/) — keep the dir, drop the cache.
 .gitos/brain/raw/_extracted/*
 !.gitos/brain/raw/_extracted/.gitkeep
-.gitos/

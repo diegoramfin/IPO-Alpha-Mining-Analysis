@@ -1,15 +1,7 @@
 # News Trading Project
 
-A production-ready machine learning pipeline that analyzes news sentiment and market data to generate trading signals using 5 optimized models.
+A machine learning pipeline that analyzes news sentiment and market data to generate trading signals using 5 optimized models.
 
-## 🚀 Features
-
-- **Hybrid Sentiment Analysis**: Combines lexicon-based and FinBERT approaches
-- **5 Production Models**: LogisticRegression, GradientBoosting, HistGradientBoosting, RandomForest, XGBoost
-- **Advanced Feature Engineering**: Technical indicators, text embeddings, sentiment features
-- **Walk-Forward Validation**: Robust temporal validation with multiple splits
-- **Position Sizing**: Paleologo risk parity and mean-variance optimization
-- **Production Pipeline**: Single command execution with comprehensive error handling
 
 ## 📦 Installation
 
@@ -53,17 +45,6 @@ The pipeline evaluates 5 production models using walk-forward validation:
 | HistGradientBoosting | Ensemble | Fast, handles missing values |
 | RandomForest | Ensemble | Robust, feature importance |
 | XGBoost | Ensemble | Performance optimized |
-
-### Leakage-Free Baseline (HistGradientBoosting)
-
-Walk-forward validation results after removing target leakage and
-market feature leakage (WO-029/030):
-- **Sharpe Ratio**: 0.27
-- **Accuracy**: 56.7%
-- **F1 Score**: 0.539
-
-The previous values (Sharpe 0.66, Acc 74.5%, F1 0.733) were from
-before market feature leakage was discovered and fixed.
 
 ## 🏗️ Architecture
 
@@ -135,22 +116,6 @@ Key configuration options:
 - **Optuna Trials**: 3 trials per model (configurable)
 - **Walk-Forward Splits**: 2 temporal validation splits with 7-day purge gaps
 
-## 🚨 Production Features
-
-- **Error Handling**: Comprehensive error catching and logging
-- **Data Validation**: Required column checks and data quality validation
-- **Resource Management**: OpenMP threading optimization
-- **Reproducibility**: Fixed random seeds and deterministic behavior
-- **Monitoring**: Performance metrics and execution tracking
-
-## 📝 What Was Removed
-
-To simplify and productionalize the codebase:
-- ❌ GMM (Gaussian Mixture Models) - removed complexity
-- ❌ LightGBM & CatBoost - problematic dependencies
-- ❌ ExtraTrees, AdaBoost, MLP - redundant models
-- ❌ Dual pipeline confusion - single production pipeline
-- ❌ Dead code and unused imports
 
 ## 🎯 Target Prediction
 

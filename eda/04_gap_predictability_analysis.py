@@ -12,15 +12,16 @@ This file is retained for:
   3. Validating that r_CO is a useful feature for predicting r_OC
 """
 
-import pandas as pd
-import numpy as np
-from pathlib import Path
-from sklearn.linear_model import ElasticNet, Ridge
-from sklearn.ensemble import GradientBoostingRegressor
-from sklearn.preprocessing import StandardScaler
-from sklearn.pipeline import Pipeline
-from sklearn.metrics import r2_score, mean_squared_error, mean_absolute_error
 import warnings
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from sklearn.ensemble import GradientBoostingRegressor
+from sklearn.linear_model import ElasticNet
+from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
 
 warnings.filterwarnings("ignore")
 
@@ -94,15 +95,23 @@ def get_preopen_features(df: pd.DataFrame) -> list[str]:
     # Pattern-matched features
     pattern_features = []
     pattern_features.extend([c for c in df.columns if c.startswith("tf_")])
-    pattern_features.extend([c for c in df.columns if c.startswith("sentiment_")])
+    pattern_features.extend(
+        [c for c in df.columns if c.startswith("sentiment_")]
+    )
     pattern_features.extend([c for c in df.columns if c.startswith("text_")])
     pattern_features.extend([c for c in df.columns if c.startswith("ne_has_")])
-    pattern_features.extend([c for c in df.columns if c.startswith("ne_deal_type_")])
+    pattern_features.extend(
+        [c for c in df.columns if c.startswith("ne_deal_type_")]
+    )
     pattern_features.extend([c for c in df.columns if c.startswith("emb_")])
-    pattern_features.extend([c for c in df.columns if c.startswith("cluster_")])
+    pattern_features.extend(
+        [c for c in df.columns if c.startswith("cluster_")]
+    )
     pattern_features.extend([c for c in df.columns if c.startswith("tfidf_")])
     pattern_features.extend([c for c in df.columns if c.startswith("proto_")])
-    pattern_features.extend([c for c in df.columns if c.startswith("temporal_")])
+    pattern_features.extend(
+        [c for c in df.columns if c.startswith("temporal_")]
+    )
 
     all_features = explicit + pattern_features
     available = [c for c in all_features if c in df.columns]
@@ -155,7 +164,10 @@ def print_metrics(metrics: dict):
     print(f"  {'R²':<25} {metrics['r2']:>12.4f}")
     print(f"  {'RMSE':<25} {metrics['rmse']:>12.4f}")
     print(f"  {'MAE':<25} {metrics['mae']:>12.4f}")
-    print(f"  {'Directional Accuracy':<25} {metrics['directional_accuracy']:>12.1%}")
+    print(
+        f"  {'Directional Accuracy':<25} "
+        f"{metrics['directional_accuracy']:>12.1%}"
+    )
     print(f"  {'Correlation':<25} {metrics['correlation']:>12.4f}")
     print(f"  {'N samples':<25} {metrics['n_samples']:>12,}")
 
@@ -174,7 +186,7 @@ def run_analysis():
     if "r_CO" not in df.columns:
         raise ValueError("r_CO column not found in dataset")
 
-    print(f"\n📊 Target: r_CO (overnight gap = log(open / close_prev))")
+    print("\n📊 Target: r_CO (overnight gap = log(open / close_prev))")
     print(f"   Mean: {df['r_CO'].mean():.4f}")
     print(f"   Std:  {df['r_CO'].std():.4f}")
     print(f"   Min:  {df['r_CO'].min():.4f}")
@@ -189,13 +201,17 @@ def run_analysis():
     n_tf = len([f for f in features if f.startswith("tf_")])
     n_sentiment = len([f for f in features if f.startswith("sentiment_")])
     n_tech = len([f for f in features if f.startswith("tech_")])
-    n_offering = len([f for f in features if "offering" in f or "discount" in f])
-    print(f"   Embeddings: {n_emb}, Text flags: {n_tf}, Sentiment: {n_sentiment}")
+    n_offering = len(
+        [f for f in features if "offering" in f or "discount" in f]
+    )
+    print(
+        f"   Embeddings: {n_emb}, Text flags: {n_tf}, Sentiment: {n_sentiment}"
+    )
     print(f"   Technical: {n_tech}, Offering-related: {n_offering}")
 
     # Split data
     train, val, test = time_split(df)
-    print(f"\n📅 Data splits:")
+    print("\n📅 Data splits:")
     print(f"   Train (2021-2022): {len(train):,} samples")
     print(f"   Val (2023):        {len(val):,} samples")
     print(f"   Test (2024):       {len(test):,} samples")
@@ -222,8 +238,11 @@ def run_analysis():
     X_val, y_val = X_val[val_mask], y_val[val_mask]
     X_test, y_test = X_test[test_mask], y_test[test_mask]
 
-    print(f"\n   After removing NaN targets:")
-    print(f"   Train: {len(X_train):,}, Val: {len(X_val):,}, Test: {len(X_test):,}")
+    print("\n   After removing NaN targets:")
+    print(
+        f"   Train: {len(X_train):,}, Val: {len(X_val):,}, "
+        f"Test: {len(X_test):,}"
+    )
 
     # =========================================================================
     # Model 1: ElasticNet (simple linear baseline)
@@ -319,7 +338,9 @@ def run_analysis():
 
     # Naive baseline: predict mean
     naive_pred = np.full_like(y_test.values, y_train.mean())
-    naive_metrics = evaluate_predictions(y_test.values, naive_pred, "naive_mean")
+    naive_metrics = evaluate_predictions(
+        y_test.values, naive_pred, "naive_mean"
+    )
 
     print("\n📊 Naive Baseline (predict training mean):")
     print_metrics(naive_metrics)
@@ -334,23 +355,38 @@ def run_analysis():
     print(
         f"""
     Gap (r_CO) Predictability Results (Test Set - 2024):
-    
+
     ┌─────────────────────┬──────────┬───────────┬──────────────┐
     │ Model               │    R²    │   Corr    │  Dir. Acc.   │
     ├─────────────────────┼──────────┼───────────┼──────────────┤
-    │ Naive (mean)        │ {naive_metrics['r2']:>8.4f} │ {naive_metrics['correlation']:>9.4f} │ {naive_metrics['directional_accuracy']:>11.1%} │
-    │ ElasticNet          │ {enet_test_metrics['r2']:>8.4f} │ {enet_test_metrics['correlation']:>9.4f} │ {enet_test_metrics['directional_accuracy']:>11.1%} │
-    │ Gradient Boosting   │ {gb_test_metrics['r2']:>8.4f} │ {gb_test_metrics['correlation']:>9.4f} │ {gb_test_metrics['directional_accuracy']:>11.1%} │
+    """
+        f"    │ Naive (mean)        │ "
+        f"{naive_metrics['r2']:>8.4f} │ "
+        f"{naive_metrics['correlation']:>9.4f} │ "
+        f"{naive_metrics['directional_accuracy']:>11.1%} │\n"
+        f"    │ ElasticNet          │ "
+        f"{enet_test_metrics['r2']:>8.4f} │ "
+        f"{enet_test_metrics['correlation']:>9.4f} │ "
+        f"{enet_test_metrics['directional_accuracy']:>11.1%} │\n"
+        f"    │ Gradient Boosting   │ "
+        f"{gb_test_metrics['r2']:>8.4f} │ "
+        f"{gb_test_metrics['correlation']:>9.4f} │ "
+        f"{gb_test_metrics['directional_accuracy']:>11.1%} │\n"
+        f"""
     └─────────────────────┴──────────┴───────────┴──────────────┘
     """
     )
 
     # Key metrics for reference
-    print(f"\n📊 Key Metrics:")
+    print("\n📊 Key Metrics:")
     print(f"   Gradient Boosting R²: {gb_test_metrics['r2']:.4f}")
-    print(f"   Gradient Boosting Correlation: {gb_test_metrics['correlation']:.4f}")
     print(
-        f"   Gradient Boosting Directional Accuracy: {gb_test_metrics['directional_accuracy']:.1%}"
+        f"   Gradient Boosting Correlation: "
+        f"{gb_test_metrics['correlation']:.4f}"
+    )
+    print(
+        f"   Gradient Boosting Directional Accuracy: "
+        f"{gb_test_metrics['directional_accuracy']:.1%}"
     )
 
     return {

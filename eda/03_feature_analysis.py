@@ -10,15 +10,15 @@ Analyze feature characteristics to inform model selection:
 Goal: Understand feature landscape for model selection
 """
 
-import pandas as pd
-import numpy as np
-from pathlib import Path
-import matplotlib.pyplot as plt
-import seaborn as sns
-from sklearn.decomposition import PCA
-from sklearn.preprocessing import StandardScaler
-from sklearn.feature_selection import mutual_info_regression
 import warnings
+from pathlib import Path
+
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from sklearn.decomposition import PCA
+from sklearn.feature_selection import mutual_info_regression
+from sklearn.preprocessing import StandardScaler
 
 warnings.filterwarnings("ignore")
 
@@ -61,7 +61,9 @@ def categorize_features(df):
     for cols in feature_groups.values():
         all_categorized.update(cols)
 
-    feature_groups["other"] = [c for c in df.columns if c not in all_categorized]
+    feature_groups["other"] = [
+        c for c in df.columns if c not in all_categorized
+    ]
 
     return feature_groups
 
@@ -96,7 +98,9 @@ def analyze_feature_groups(df, feature_groups):
             # Check for highly correlated features
             if sub_df.shape[1] > 1 and sub_df.shape[1] < 100:
                 corr = sub_df.corr().abs()
-                upper = corr.where(np.triu(np.ones(corr.shape), k=1).astype(bool))
+                upper = corr.where(
+                    np.triu(np.ones(corr.shape), k=1).astype(bool)
+                )
                 high_corr = (upper > 0.9).sum().sum()
                 print(f"   Highly correlated pairs (>0.9): {high_corr}")
 
@@ -127,7 +131,7 @@ def dimensionality_analysis(df, feature_groups):
 
     cumvar = np.cumsum(pca.explained_variance_ratio_)
 
-    print(f"\n📉 PCA Variance Explained:")
+    print("\n📉 PCA Variance Explained:")
     for n_comp, threshold in [
         (10, None),
         (20, None),
@@ -141,7 +145,10 @@ def dimensionality_analysis(df, feature_groups):
             print(f"   {n_comp} components: {var*100:.1f}%")
         else:
             n_for_thresh = np.argmax(cumvar >= threshold) + 1
-            print(f"   {threshold*100:.0f}% variance: {n_for_thresh} components needed")
+            print(
+                f"   {threshold*100:.0f}% variance: "
+                f"{n_for_thresh} components needed"
+            )
 
     # Visualize PCA
     fig, axes = plt.subplots(1, 2, figsize=(12, 5))
@@ -210,14 +217,17 @@ def feature_importance_preview(df, feature_groups, target="r_CO"):
     X = sample_df[feature_cols[:50]]
     y = sample_df[target]
 
-    print(f"\n🔍 Computing mutual information for {len(feature_cols[:50])} features...")
+    print(
+        f"\n🔍 Computing mutual information for "
+        f"{len(feature_cols[:50])} features..."
+    )
 
     mi_scores = mutual_info_regression(X, y, random_state=42)
     mi_df = pd.DataFrame(
         {"feature": feature_cols[:50], "mi_score": mi_scores}
     ).sort_values("mi_score", ascending=False)
 
-    print(f"\n📈 Top 15 Features by Mutual Information:")
+    print("\n📈 Top 15 Features by Mutual Information:")
     for i, row in mi_df.head(15).iterrows():
         print(f"   {row['feature']}: {row['mi_score']:.4f}")
 
@@ -235,7 +245,9 @@ def correlation_with_target(df, target="r_CO"):
     numeric_df = df.select_dtypes(include=[np.number])
 
     correlations = (
-        numeric_df.corr()[target].drop(target).sort_values(key=abs, ascending=False)
+        numeric_df.corr()[target]
+        .drop(target)
+        .sort_values(key=abs, ascending=False)
     )
 
     print(f"\n📊 Top 20 Correlations with {target}:")
@@ -262,8 +274,13 @@ def correlation_with_target(df, target="r_CO"):
     ax.invert_yaxis()
 
     plt.tight_layout()
-    plt.savefig(OUTPUT_DIR / f"correlations_{target}.png", dpi=150, bbox_inches="tight")
-    print(f"\n📊 Saved correlation plot to {OUTPUT_DIR / f'correlations_{target}.png'}")
+    plt.savefig(
+        OUTPUT_DIR / f"correlations_{target}.png", dpi=150, bbox_inches="tight"
+    )
+    print(
+        f"\n📊 Saved correlation plot to "
+        f"{OUTPUT_DIR / f'correlations_{target}.png'}"
+    )
     plt.close()
 
 

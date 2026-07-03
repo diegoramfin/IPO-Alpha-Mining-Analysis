@@ -7,21 +7,21 @@ and hybrid sentiment analysis with comprehensive error handling.
 import sys
 import unittest
 from pathlib import Path
-from unittest.mock import MagicMock, Mock, patch
+from unittest.mock import Mock, patch
 
 import numpy as np
 import pandas as pd
 import pytest
-import torch
 
 # Add src directory to path for imports
 sys.path.append(str(Path(__file__).parent.parent / "src"))
 
-from src.features.basic_text_features import build_hybrid_sentiment_features
+from src.features.basic_text_features import \
+    build_hybrid_sentiment_features  # noqa: E402
 # Import FinBERT modules
-from src.features.finbert_sentiment import (FinBERTConfig,
-                                            FinBERTSentimentAnalyzer,
-                                            build_finbert_sentiment_features)
+from src.features.finbert_sentiment import FinBERTConfig  # noqa: E402
+from src.features.finbert_sentiment import (  # noqa: E402
+    FinBERTSentimentAnalyzer, build_finbert_sentiment_features)
 
 
 class TestFinBERTConfig(unittest.TestCase):
@@ -335,8 +335,10 @@ class TestHybridSentimentFeatures(unittest.TestCase):
         assert "sentiment_agreement" in result.columns  # Comparison feature
 
         # Check agreement calculation
-        # First text: positive lexicon (gain) + positive FinBERT = agreement (1)
-        # Second text: negative lexicon (loss) + negative FinBERT = agreement (1)
+        # First text: positive lexicon (gain) + positive FinBERT
+        # = agreement (1)
+        # Second text: negative lexicon (loss) + negative FinBERT
+        # = agreement (1)
         assert result["sentiment_agreement"].iloc[0] == 1
         assert result["sentiment_agreement"].iloc[1] == 1
 
@@ -391,11 +393,16 @@ class TestIntegration(unittest.TestCase):
                     "Concerns grow over regulatory challenges",
                 ],
                 "body": [
-                    "Revenue increased by 25% year-over-year, exceeding analyst expectations",
-                    "Net loss of $50M reported, missing consensus estimates by wide margin",
-                    "Trading volume remains average with no clear directional bias",
-                    "Price target raised from $100 to $120 based on strong fundamentals",
-                    "New compliance requirements may impact profitability in coming quarters",
+                    "Revenue increased by 25% year-over-year, "
+                    "exceeding analyst expectations",
+                    "Net loss of $50M reported, missing "
+                    "consensus estimates by wide margin",
+                    "Trading volume remains average with no "
+                    "clear directional bias",
+                    "Price target raised from $100 to $120 "
+                    "based on strong fundamentals",
+                    "New compliance requirements may impact "
+                    "profitability in coming quarters",
                 ],
             }
         )

@@ -1,9 +1,9 @@
 # news project simple 2 — Handoff (final state)
 
-> Updated 2026-06-30 to reflect the final state after 30 work-orders
-> were resolved across 6 waves + a leakage review. The original birth
-> certificate is preserved above the line; the final-state summary
-> below supersedes it where they differ.
+> Updated 2026-07-02 to reflect the publication-ready state after 35
+> work-orders were resolved across 6 waves + a leakage review + a
+> cleanup pass. The original birth certificate is preserved below the
+> line; the final-state summary below supersedes it where they differ.
 
 Established: 2026-06-29
 Root: /Users/diegoramirez/Python/News Project/news project simple 2
@@ -11,10 +11,10 @@ Home: .gitos
 
 ---
 
-## Final state summary (2026-06-30)
+## Final state summary (2026-07-02)
 
-**Work-orders:** 30 completed across 6 waves + leakage review. All
-critical/high/medium leakage fixed. No open work-orders.
+**Work-orders:** 35 completed across 6 waves + leakage review + cleanup
+pass. All critical/high/medium leakage fixed. No open work-orders.
 
 **Leakage fixes landed:**
 - WO-015: rolling deal-feature aggregations shifted (.shift(1))
@@ -39,6 +39,14 @@ feature leakage was discovered and fixed.
 (GMM, LightGBM, CatBoost, ExtraTrees, AdaBoost, MLP), single
 production pipeline, docs reconciled (README, INDEX, HANDOFF,
 .gitignore).
+
+**Publication-readiness pass (2026-07-02):**
+- flake8 clean across all source: src/ 0, tests/ 0, eda/ 0 warnings
+- Brain lint: 0 orphans, 0 stale pages, 0 broken wikilinks
+- Main pipeline (`run_pipeline.sh`): runs end-to-end, reproducible
+- EDA pipeline (`run_eda_pipeline.sh`): 6 scripts, 8 visualizations
+- setup_uv.sh: removed unused catboost/lightgbm dependencies
+- Dead code removed from src/, tests/, eda/
 
 **Deferred:**
 - WO-002: Set OOS performance floor. The true baseline (Sharpe 0.27)

@@ -6,8 +6,6 @@ created: 2026-06-29
 updated: 2026-06-29
 ---
 
-<!-- generated: needs prune pass -->
-
 # Hybrid Sentiment Analysis
 
 Combining lexicon-based and FinBERT transformer sentiment to produce
@@ -28,8 +26,9 @@ sentiment features.
 
 ## Known exceptions / deviations
 
-- [[High Accuracy Investigation Report]] notes cluster sentiment features
-  are "all zeros (placeholders)" — possible dead/placeholder code.
+- Cluster sentiment placeholder features were confirmed permanently zero
+  and removed (WO-012 resolved, 2026-06-29). See [[Sentiment Analysis]]
+  for details.
 
 ## Related decisions
 

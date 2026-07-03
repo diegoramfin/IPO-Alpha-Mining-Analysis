@@ -11,13 +11,11 @@ Explores the raw data in data/raw to understand:
 Goal: Inform model selection decisions
 """
 
-import pandas as pd
-import numpy as np
 from pathlib import Path
+
 import matplotlib.pyplot as plt
+import pandas as pd
 import seaborn as sns
-from collections import Counter
-import re
 
 # Setup
 RAW_DIR = Path(__file__).parent.parent / "data" / "raw"
@@ -58,13 +56,13 @@ def analyze_offerings(df):
     # Yearly distribution
     df["year"] = df["timestamp"].dt.year
     yearly = df.groupby("year").size()
-    print(f"\n📆 Yearly distribution:")
+    print("\n📆 Yearly distribution:")
     for year, count in yearly.items():
         print(f"   {year}: {count:,} news items")
 
     # Headlines per symbol
     headlines_per_symbol = df.groupby("symbol").size()
-    print(f"\n📰 Headlines per symbol:")
+    print("\n📰 Headlines per symbol:")
     print(f"   Mean: {headlines_per_symbol.mean():.2f}")
     print(f"   Median: {headlines_per_symbol.median():.0f}")
     print(f"   Max: {headlines_per_symbol.max()}")
@@ -73,27 +71,35 @@ def analyze_offerings(df):
     # Text length analysis
     df["headline_len"] = df["headline"].str.len()
     df["body_len"] = df["body"].str.len()
-    print(f"\n📝 Text lengths:")
+    print("\n📝 Text lengths:")
     print(
-        f"   Headline: {df['headline_len'].mean():.0f} chars avg (range: {df['headline_len'].min()}-{df['headline_len'].max()})"
+        "   Headline: "
+        f"{df['headline_len'].mean():.0f} chars avg "
+        f"(range: {df['headline_len'].min()}-"
+        f"{df['headline_len'].max()})"
     )
     print(f"   Body: {df['body_len'].mean():.0f} chars avg")
 
     # Time of day analysis
     df["hour"] = df["timestamp"].dt.hour
-    print(f"\n⏰ Time of day distribution:")
-    time_dist = df["hour"].value_counts().sort_index()
+    print("\n⏰ Time of day distribution:")
     pre_market = df[(df["hour"] >= 4) & (df["hour"] < 9.5)].shape[0]
     market_hours = df[(df["hour"] >= 9.5) & (df["hour"] < 16)].shape[0]
     after_hours = df[(df["hour"] >= 16) | (df["hour"] < 4)].shape[0]
-    print(f"   Pre-market (4-9:30): {pre_market:,} ({100*pre_market/len(df):.1f}%)")
     print(
-        f"   Market hours (9:30-16): {market_hours:,} ({100*market_hours/len(df):.1f}%)"
+        f"   Pre-market (4-9:30): {pre_market:,} "
+        f"({100*pre_market/len(df):.1f}%)"
     )
-    print(f"   After hours: {after_hours:,} ({100*after_hours/len(df):.1f}%)")
+    print(
+        f"   Market hours (9:30-16): {market_hours:,} "
+        f"({100*market_hours/len(df):.1f}%)"
+    )
+    print(
+        f"   After hours: {after_hours:,} " f"({100*after_hours/len(df):.1f}%)"
+    )
 
     # Common keywords in headlines
-    print(f"\n🔑 Common headline patterns:")
+    print("\n🔑 Common headline patterns:")
     keywords = [
         "offering",
         "price",
@@ -128,24 +134,28 @@ def analyze_prices(df):
     # Calculate returns
     df = df.sort_values(["symbol", "date"])
     df["r_intraday"] = (df["close"] - df["open"]) / df["open"]
-    df["r_overnight"] = df.groupby("symbol")["open"].shift(-1) / df["close"] - 1
+    df["r_overnight"] = (
+        df.groupby("symbol")["open"].shift(-1) / df["close"] - 1
+    )
 
-    print(f"\n📈 Return statistics:")
+    print("\n📈 Return statistics:")
     print(
-        f"   Intraday (O→C): mean={df['r_intraday'].mean():.4f}, std={df['r_intraday'].std():.4f}"
+        f"   Intraday (O→C): mean={df['r_intraday'].mean():.4f}, "
+        f"std={df['r_intraday'].std():.4f}"
     )
     print(
-        f"   Overnight (C→O): mean={df['r_overnight'].mean():.6f}, std={df['r_overnight'].std():.4f}"
+        f"   Overnight (C→O): mean={df['r_overnight'].mean():.6f}, "
+        f"std={df['r_overnight'].std():.4f}"
     )
 
     # Volume analysis
-    print(f"\n📊 Volume statistics:")
+    print("\n📊 Volume statistics:")
     print(f"   Mean: {df['volume'].mean():,.0f}")
     print(f"   Median: {df['volume'].median():,.0f}")
 
     # Days per symbol
     days_per_symbol = df.groupby("symbol").size()
-    print(f"\n📆 Trading days per symbol:")
+    print("\n📆 Trading days per symbol:")
     print(f"   Mean: {days_per_symbol.mean():.1f}")
     print(f"   Median: {days_per_symbol.median():.0f}")
 
@@ -165,12 +175,13 @@ def analyze_data_overlap(offerings_df, prices_df):
     only_offerings = offering_symbols - price_symbols
     only_prices = price_symbols - offering_symbols
 
-    print(f"\n🔗 Symbol overlap:")
+    print("\n🔗 Symbol overlap:")
     print(f"   Symbols in both: {len(overlap):,}")
     print(f"   Only in offerings: {len(only_offerings):,}")
     print(f"   Only in prices: {len(only_prices):,}")
     print(
-        f"   Coverage: {100*len(overlap)/len(offering_symbols):.1f}% of offering symbols have price data"
+        f"   Coverage: {100*len(overlap)/len(offering_symbols):.1f}% "
+        "of offering symbols have price data"
     )
 
 
@@ -185,7 +196,7 @@ def model_selection_insights(offerings_df, prices_df):
     total_symbols = offerings_df["symbol"].nunique()
     avg_news_per_symbol = total_news / total_symbols
 
-    print(f"\n📊 Data Volume:")
+    print("\n📊 Data Volume:")
     print(f"   Total news items: {total_news:,}")
     print(f"   Unique symbols: {total_symbols:,}")
     print(f"   Avg news per symbol: {avg_news_per_symbol:.2f}")
@@ -196,7 +207,7 @@ def model_selection_insights(offerings_df, prices_df):
     ).days
     news_per_day = total_news / max(date_range_days, 1)
 
-    print(f"\n📅 Temporal Coverage:")
+    print("\n📅 Temporal Coverage:")
     print(f"   Date range (days): {date_range_days}")
     print(f"   News per day: {news_per_day:.2f}")
 
@@ -204,7 +215,7 @@ def model_selection_insights(offerings_df, prices_df):
     avg_headline_len = offerings_df["headline"].str.len().mean()
     avg_body_len = offerings_df["body"].str.len().mean()
 
-    print(f"\n📝 Text Characteristics:")
+    print("\n📝 Text Characteristics:")
     print(f"   Avg headline length: {avg_headline_len:.0f} chars")
     print(f"   Avg body length: {avg_body_len:.0f} chars")
 
@@ -215,7 +226,7 @@ def model_selection_insights(offerings_df, prices_df):
         )
         avg_daily_volume = prices_df["volume"].mean()
 
-        print(f"\n📈 Price Data Metrics:")
+        print("\n📈 Price Data Metrics:")
         print(f"   Avg symbol volatility: {price_volatility:.4f}")
         print(f"   Avg daily volume: {avg_daily_volume:,.0f}")
 
@@ -259,7 +270,9 @@ def create_visualizations(offerings_df, prices_df):
         prices_df_clean["close"] - prices_df_clean["open"]
     ) / prices_df_clean["open"]
     returns = prices_df_clean["r_intraday"].dropna()
-    returns = returns[(returns > -0.5) & (returns < 0.5)]  # Clip outliers for viz
+    returns = returns[
+        (returns > -0.5) & (returns < 0.5)
+    ]  # Clip outliers for viz
     returns.hist(bins=100, ax=ax4, edgecolor="black", alpha=0.7)
     ax4.axvline(x=0, color="red", linestyle="--")
     ax4.set_title("Intraday Return Distribution")
@@ -267,8 +280,12 @@ def create_visualizations(offerings_df, prices_df):
     ax4.set_ylabel("Count")
 
     plt.tight_layout()
-    plt.savefig(OUTPUT_DIR / "raw_data_overview.png", dpi=150, bbox_inches="tight")
-    print(f"\n📊 Saved visualization to {OUTPUT_DIR / 'raw_data_overview.png'}")
+    plt.savefig(
+        OUTPUT_DIR / "raw_data_overview.png", dpi=150, bbox_inches="tight"
+    )
+    print(
+        f"\n📊 Saved visualization to {OUTPUT_DIR / 'raw_data_overview.png'}"
+    )
     plt.close()
 
 

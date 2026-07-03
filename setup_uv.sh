@@ -40,7 +40,7 @@ uv pip install black flake8 pytest pytest-cov jupyter ipykernel
 
 # Install ML models and optimization
 echo "🤖 Installing ML models..."
-uv pip install xgboost lightgbm catboost optuna
+uv pip install xgboost optuna
 
 # Install text processing with torch support
 echo "📝 Installing text processing..."
@@ -51,7 +51,7 @@ echo "🧪 Testing installation..."
 python -c "
 import numpy, pandas, sklearn, matplotlib
 import black, flake8, pytest
-import xgboost, lightgbm, catboost, optuna
+import xgboost, optuna
 print('✅ All packages installed successfully!')
 "
 

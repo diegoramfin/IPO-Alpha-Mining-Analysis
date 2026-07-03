@@ -7,15 +7,12 @@ following quantitative finance best practices.
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timedelta
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import pytest
 
-from src.features.data_pipeline import (_aggregate_news,
-                                        _align_news_to_trading_day,
+from src.features.data_pipeline import (_align_news_to_trading_day,
                                         _build_price_features,
                                         _filter_overnight_window)
 from src.features.market_features import build_technical_features
@@ -69,7 +66,8 @@ class TestDataLeakage:
                 # Create 1-3 news items per day
                 num_news = np.random.randint(1, 4)
                 for j in range(num_news):
-                    # News timestamp: random time in overnight window (4pm-9:30am)
+                    # News timestamp: random time in overnight
+                    # window (4pm-9:30am)
                     if j == 0:
                         # Some news after previous close (4pm-11pm)
                         timestamp = date + pd.Timedelta(
@@ -86,7 +84,9 @@ class TestDataLeakage:
                         {
                             "symbol": symbol,
                             "timestamp": timestamp,
-                            "headline": f"News about {symbol} on {date.date()}",
+                            "headline": (
+                                f"News about {symbol} on {date.date()}"
+                            ),
                             "text": f"Sample news text for {symbol}",
                             "trading_date": date,
                         }
@@ -155,11 +155,15 @@ class TestDataLeakage:
                         if pd.notna(current_row[col]) and pd.notna(
                             prev_row[col]
                         ):
-                            # Volatility shouldn't be identical (would indicate same-day calculation)
+                            # Volatility shouldn't be identical (would
+                            # indicate same-day calculation)
                             assert (
                                 abs(current_row[col] - prev_row[col]) > 1e-10
                                 or current_row[col] == 0
-                            ), f"Volatility feature {col} may use same-day data"
+                            ), (
+                                f"Volatility feature {col} "
+                                "may use same-day data"
+                            )
 
     def test_news_overnight_window_filtering(self, sample_news, sample_prices):
         """Test that news filtering prevents leakage."""
@@ -280,9 +284,11 @@ class TestDataLeakage:
                     ):
                         # These should be available after initialization
                         availability_rate = later_data[col].notna().mean()
-                        assert (
-                            availability_rate > 0.8
-                        ), f"Feature {col} has low availability ({availability_rate:.2%}) after initialization"
+                        assert availability_rate > 0.8, (
+                            f"Feature {col} has low availability "
+                            f"({availability_rate:.2%}) after "
+                            "initialization"
+                        )
 
     def test_data_pipeline_end_to_end_temporal_integrity(
         self, sample_prices, sample_news
@@ -311,15 +317,14 @@ class TestDataLeakage:
                 symbol_data["vol20_cc"].iloc[:15].isna().all()
             ), "vol20_cc should be NaN during initialization period"
 
-            # After initialization, vol20_cc should be based on previous 20 days
+            # After initialization, vol20_cc should be based on
+            # previous 20 days
             if len(symbol_data) > 25:
                 # Check that vol20_cc is not using same-day data
                 current_vol = symbol_data["vol20_cc"].iloc[24]  # 25th row
-                prev_returns = symbol_data["log_ret_cc"].iloc[
-                    4:24
-                ]  # Previous 20 days
 
-                # This is a rough check - exact calculation would require replicating the logic
+                # This is a rough check - exact calculation would
+                # require replicating the logic
                 assert pd.notna(
                     current_vol
                 ), "vol20_cc should be available after initialization"

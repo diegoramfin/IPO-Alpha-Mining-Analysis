@@ -4,21 +4,19 @@ Tests key functions: Hurst exponent calculation, probability analysis,
 and news propagation analysis.
 """
 
-import pytest
-import pandas as pd
-import numpy as np
-from pathlib import Path
+import importlib.util
 import sys
-import os
 import unittest
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
 
 # Add eda directory to path for imports
 sys.path.append(str(Path(__file__).parent.parent / "eda"))
 sys.path.append(str(Path(__file__).parent.parent))
 
 # Import directly from the file
-import importlib.util
-
 spec = importlib.util.spec_from_file_location(
     "market_memory_analysis",
     Path(__file__).parent.parent / "eda" / "06_market_memory_analysis.py",
@@ -83,7 +81,8 @@ class TestHurstExponent(unittest.TestCase):
 
         h = calculate_hurst_exponent(short_series)
 
-        # Should handle insufficient data gracefully (may not be exactly 0.5 due to algorithm)
+        # Should handle insufficient data gracefully (may not be
+        # exactly 0.5 due to algorithm)
         assert isinstance(h, float), "Should return a float"
         assert 0 <= h <= 1, "Hurst should be between 0 and 1"
 
@@ -134,10 +133,14 @@ class TestProbabilityBasics(unittest.TestCase):
         self.test_df["r_intraday"] = (
             self.test_df["close"] - self.test_df["open"]
         ) / self.test_df["open"]
-        returns = probability_basic_analysis(self.test_df, return_col="r_intraday")
+        returns = probability_basic_analysis(
+            self.test_df, return_col="r_intraday"
+        )
 
         assert isinstance(returns, pd.Series), "Should return pandas Series"
-        assert len(returns) == len(self.test_df), "Should return same length as input"
+        assert len(returns) == len(
+            self.test_df
+        ), "Should return same length as input"
 
     def test_statistics_calculation(self):
         """Test statistical calculations are reasonable."""
@@ -155,7 +158,9 @@ class TestProbabilityBasics(unittest.TestCase):
         assert isinstance(mean, (float, np.floating)), "Mean should be numeric"
         assert isinstance(std, (float, np.floating)), "Std should be numeric"
         assert isinstance(skew, (float, np.floating)), "Skew should be numeric"
-        assert isinstance(kurt, (float, np.floating)), "Kurtosis should be numeric"
+        assert isinstance(
+            kurt, (float, np.floating)
+        ), "Kurtosis should be numeric"
         assert std >= 0, "Standard deviation should be non-negative"
 
 
@@ -184,7 +189,11 @@ class TestNewsAccumulation(unittest.TestCase):
             {
                 "timestamp": news_dates,
                 "symbol": "TEST",
-                "headline": ["Test headline 1", "Test headline 2", "Test headline 3"],
+                "headline": [
+                    "Test headline 1",
+                    "Test headline 2",
+                    "Test headline 3",
+                ],
                 "body": ["Test body 1", "Test body 2", "Test body 3"],
             }
         )
@@ -196,7 +205,9 @@ class TestNewsAccumulation(unittest.TestCase):
         assert isinstance(merged, pd.DataFrame), "Should return DataFrame"
         assert "news_count" in merged.columns, "Should have news_count column"
         assert "r_intraday" in merged.columns, "Should have r_intraday column"
-        assert len(merged) == len(self.price_df), "Should preserve price data length"
+        assert len(merged) == len(
+            self.price_df
+        ), "Should preserve price data length"
 
     def test_news_count_calculation(self):
         """Test news count is calculated correctly."""
@@ -207,11 +218,15 @@ class TestNewsAccumulation(unittest.TestCase):
         no_news_days = (merged["news_count"] == 0).sum()
 
         assert news_days == 3, f"Expected 3 news days, got {news_days}"
-        assert no_news_days == 7, f"Expected 7 no-news days, got {no_news_days}"
+        assert (
+            no_news_days == 7
+        ), f"Expected 7 no-news days, got {no_news_days}"
 
     def test_no_news_scenario(self):
         """Test with no news data."""
-        empty_news = pd.DataFrame(columns=["timestamp", "symbol", "headline", "body"])
+        empty_news = pd.DataFrame(
+            columns=["timestamp", "symbol", "headline", "body"]
+        )
         merged = news_accumulation_analysis(empty_news, self.price_df)
 
         assert (merged["news_count"] == 0).all(), "All days should have 0 news"
@@ -261,9 +276,15 @@ class TestInformationReplication(unittest.TestCase):
         result = information_replication_analysis(self.test_df)
 
         assert isinstance(result, pd.DataFrame), "Should return DataFrame"
-        assert "r_prev" in result.columns, "Should have previous returns column"
-        assert "news_prev" in result.columns, "Should have previous news column"
-        assert "abs_return" in result.columns, "Should have absolute returns column"
+        assert (
+            "r_prev" in result.columns
+        ), "Should have previous returns column"
+        assert (
+            "news_prev" in result.columns
+        ), "Should have previous news column"
+        assert (
+            "abs_return" in result.columns
+        ), "Should have absolute returns column"
 
     def test_autocorrelation_calculation(self):
         """Test autocorrelation calculations."""
@@ -296,7 +317,9 @@ class TestInformationReplication(unittest.TestCase):
             assert isinstance(
                 cross_corr, (float, np.floating)
             ), "Cross-correlation should be numeric"
-            assert -1 <= cross_corr <= 1, "Correlation should be between -1 and 1"
+            assert (
+                -1 <= cross_corr <= 1
+            ), "Correlation should be between -1 and 1"
 
 
 class TestHurstMemoryAnalysis(unittest.TestCase):
@@ -329,13 +352,17 @@ class TestHurstMemoryAnalysis(unittest.TestCase):
         result = hurst_memory_analysis(self.test_df)
 
         assert result is not None, "Should return result"
-        assert len(result) == 2, "Should return tuple of (overall_hurst, symbol_hurst)"
+        assert (
+            len(result) == 2
+        ), "Should return tuple of (overall_hurst, symbol_hurst)"
 
         overall_hurst, symbol_hurst = result
         assert isinstance(
             overall_hurst, (float, np.floating)
         ), "Overall Hurst should be numeric"
-        assert isinstance(symbol_hurst, dict), "Symbol Hurst should be dictionary"
+        assert isinstance(
+            symbol_hurst, dict
+        ), "Symbol Hurst should be dictionary"
         assert 0 <= overall_hurst <= 1, "Hurst should be between 0 and 1"
 
     def test_insufficient_data(self):
@@ -383,9 +410,13 @@ class TestIntegration(unittest.TestCase):
         replication_result = information_replication_analysis(merged)
 
         # Verify all components work
-        assert isinstance(returns, pd.Series), "Probability analysis should work"
+        assert isinstance(
+            returns, pd.Series
+        ), "Probability analysis should work"
         assert hurst_result is not None, "Hurst analysis should work"
-        assert isinstance(merged, pd.DataFrame), "News accumulation should work"
+        assert isinstance(
+            merged, pd.DataFrame
+        ), "News accumulation should work"
         assert isinstance(
             replication_result, pd.DataFrame
         ), "Information replication should work"
@@ -424,16 +455,22 @@ if __name__ == "__main__":
     print(f"Tests run: {result.testsRun}")
     print(f"Failures: {len(result.failures)}")
     print(f"Errors: {len(result.errors)}")
-    print(
-        f"Success rate: {100*(result.testsRun - len(result.failures) - len(result.errors))/result.testsRun:.1f}%"
+    success_rate = (
+        100
+        * (result.testsRun - len(result.failures) - len(result.errors))
+        / result.testsRun
     )
+    print(f"Success rate: {success_rate:.1f}%")
 
     if result.failures:
-        print(f"\nFAILURES:")
+        print("\nFAILURES:")
         for test, traceback in result.failures:
-            print(f"  - {test}: {traceback.split('AssertionError:')[-1].strip()}")
+            print(
+                f"  - {test}: "
+                f"{traceback.split('AssertionError:')[-1].strip()}"
+            )
 
     if result.errors:
-        print(f"\nERRORS:")
+        print("\nERRORS:")
         for test, traceback in result.errors:
             print(f"  - {test}: {traceback.split('Error:')[-1].strip()}")

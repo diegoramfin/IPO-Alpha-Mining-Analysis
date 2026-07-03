@@ -6,8 +6,6 @@ created: 2026-06-29
 updated: 2026-06-29
 ---
 
-<!-- generated: needs prune pass -->
-
 # Walk-Forward Validation
 
 The project's temporal-validation discipline: train/val/test on
@@ -35,4 +33,4 @@ bias. This is the core defense against time-series leakage.
 
 ## Related decisions
 
-[[Acceptance Gates Decision]]
+[[Acceptance Gates Decision]], [[Hold-out and floor decisions]]

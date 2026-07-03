@@ -89,10 +89,10 @@ uv sync --group dev
 uv run pytest
 
 # Format code (Black applied automatically)
-uv run black src/ tests/ examples/ eda/
+uv run black src/ tests/ eda/
 
 # Lint code
-uv run flake8 src/
+uv run flake8 src/ tests/ eda/ --max-line-length=79
 ```
 
 ## 📁 Project Structure
@@ -133,7 +133,7 @@ Key configuration options:
 - **PCA Components**: 90% variance explained
 - **Position Sizing**: Risk parity with 30% max position
 - **Optuna Trials**: 3 trials per model (configurable)
-- **Walk-Forward Splits**: 3 temporal validation splits
+- **Walk-Forward Splits**: 2 temporal validation splits with 7-day purge gaps
 
 ## 🚨 Production Features
 

@@ -244,9 +244,10 @@ class TestPositionSizing:
                 continue
 
             # Allow small tolerance for numerical precision
-            assert (
-                abs(daily_exposure - self.config.target_leverage) < 1e-6
-            ), f"Date {date}: exposure {daily_exposure:.6f} != target {self.config.target_leverage}"
+            assert abs(daily_exposure - self.config.target_leverage) < 1e-6, (
+                f"Date {date}: exposure {daily_exposure:.6f} "
+                f"!= target {self.config.target_leverage}"
+            )
 
             # Check individual position limits
             assert (

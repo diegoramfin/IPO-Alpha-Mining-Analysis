@@ -1,23 +1,26 @@
 """
 EDA Script 6: Market Memory & News Propagation Analysis
 =======================================================
-Analyzes market memory through probability basics and Hurst exponent to understand:
+Analyzes market memory through probability basics and Hurst exponent to
+understand:
 - Mean, standard deviation, skewness, kurtosis of returns
-- Hurst exponent for memory detection (>0.55 memory, <0.45 no memory, 0.45-0.55 noise)
+- Hurst exponent for memory detection (>0.55 memory, <0.45 no memory,
+  0.45-0.55 noise)
 - News accumulation and propagation into stock prices
 - Information replication patterns over multiple days
 
-Goal: Understand disorder, memory effects, and news-to-price transmission dynamics
+Goal: Understand disorder, memory effects, and news-to-price transmission
+dynamics
 """
 
-import pandas as pd
-import numpy as np
+import warnings
 from pathlib import Path
+
 import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
 import seaborn as sns
 from scipy import stats
-from scipy.optimize import curve_fit
-import warnings
 
 warnings.filterwarnings("ignore")
 
@@ -93,7 +96,7 @@ def calculate_hurst_exponent(ts):
 
         H, _ = np.polyfit(log_lags, log_rs, 1)
         return H
-    except:
+    except Exception:
         return 0.5
 
 
@@ -142,9 +145,13 @@ def clean_price_data(df):
     cleaned_rows = len(df)
     removal_rate = 100 * (original_rows - cleaned_rows) / original_rows
 
-    print(f"   Removed {original_rows - cleaned_rows:,} rows ({removal_rate:.1f}%)")
     print(
-        f"   Return range: [{df['r_intraday'].min():.4f}, {df['r_intraday'].max():.4f}]"
+        f"   Removed {original_rows - cleaned_rows:,} rows "
+        f"({removal_rate:.1f}%)"
+    )
+    print(
+        f"   Return range: "
+        f"[{df['r_intraday'].min():.4f}, {df['r_intraday'].max():.4f}]"
     )
 
     return df
@@ -172,27 +179,27 @@ def probability_basic_analysis(df, return_col=None):
     print(f"   Std Dev: {returns.std():.6f}")
     print(f"   Variance: {returns.var():.6f}")
 
-    print(f"\n📐 Higher Order Moments:")
+    print("\n📐 Higher Order Moments:")
     print(f"   Skewness: {returns.skew():.4f}")
     print(f"   Kurtosis: {returns.kurtosis():.4f}")
     print(f"   Excess Kurtosis: {returns.kurtosis():.4f}")
 
     # Distribution characteristics
-    print(f"\n📈 Distribution Characteristics:")
+    print("\n📈 Distribution Characteristics:")
     print(f"   Min: {returns.min():.4f}")
     print(f"   Max: {returns.max():.4f}")
     print(f"   Median: {returns.median():.6f}")
 
     # Percentiles
     percentiles = [1, 5, 10, 25, 50, 75, 90, 95, 99]
-    print(f"\n📊 Key Percentiles:")
+    print("\n📊 Key Percentiles:")
     for p in percentiles:
         print(f"   {p}th: {returns.quantile(p/100):.4f}")
 
     # Tail analysis
     lower_tail = (returns < returns.quantile(0.05)).sum()
     upper_tail = (returns > returns.quantile(0.95)).sum()
-    print(f"\n🔍 Tail Analysis:")
+    print("\n🔍 Tail Analysis:")
     print(f"   Lower 5% tail: {lower_tail:,} observations")
     print(f"   Upper 5% tail: {upper_tail:,} observations")
     print(f"   Tail ratio: {upper_tail/lower_tail:.2f}")
@@ -222,7 +229,7 @@ def hurst_memory_analysis(df, return_col=None):
 
     overall_hurst = calculate_hurst_exponent(returns.values)
 
-    print(f"\n🧠 Overall Market Memory:")
+    print("\n🧠 Overall Market Memory:")
     print(f"   Hurst Exponent: {overall_hurst:.4f}")
 
     if overall_hurst > 0.55:
@@ -248,7 +255,7 @@ def hurst_memory_analysis(df, return_col=None):
 
     if symbol_hurst:
         hurst_values = list(symbol_hurst.values())
-        print(f"\n📈 Symbol-wise Memory Distribution:")
+        print("\n📈 Symbol-wise Memory Distribution:")
         print(f"   Mean Hurst: {np.mean(hurst_values):.4f}")
         print(f"   Std Hurst: {np.std(hurst_values):.4f}")
         print(f"   Min Hurst: {np.min(hurst_values):.4f}")
@@ -257,17 +264,22 @@ def hurst_memory_analysis(df, return_col=None):
         # Categorize symbols
         memory_symbols = sum(1 for h in hurst_values if h > 0.55)
         anti_memory_symbols = sum(1 for h in hurst_values if h < 0.45)
-        noise_symbols = len(hurst_values) - memory_symbols - anti_memory_symbols
+        noise_symbols = (
+            len(hurst_values) - memory_symbols - anti_memory_symbols
+        )
 
-        print(f"\n🏷️  Symbol Categories:")
+        print("\n🏷️  Symbol Categories:")
         print(
-            f"   Memory (>0.55): {memory_symbols} ({100*memory_symbols/len(hurst_values):.1f}%)"
+            f"   Memory (>0.55): {memory_symbols} "
+            f"({100*memory_symbols/len(hurst_values):.1f}%)"
         )
         print(
-            f"   Anti-memory (<0.45): {anti_memory_symbols} ({100*anti_memory_symbols/len(hurst_values):.1f}%)"
+            f"   Anti-memory (<0.45): {anti_memory_symbols} "
+            f"({100*anti_memory_symbols/len(hurst_values):.1f}%)"
         )
         print(
-            f"   Noise (0.45-0.55): {noise_symbols} ({100*noise_symbols/len(hurst_values):.1f}%)"
+            f"   Noise (0.45-0.55): {noise_symbols} "
+            f"({100*noise_symbols/len(hurst_values):.1f}%)"
         )
 
     return overall_hurst, symbol_hurst
@@ -287,17 +299,21 @@ def news_accumulation_analysis(news_df, price_df):
 
     # Daily news counts per symbol
     daily_news = (
-        news_df.groupby(["symbol", "date"]).size().reset_index(name="news_count")
+        news_df.groupby(["symbol", "date"])
+        .size()
+        .reset_index(name="news_count")
     )
 
     # Merge with price data
     merged = price_df.merge(daily_news, on=["symbol", "date"], how="left")
     merged["news_count"] = merged["news_count"].fillna(0)
 
-    print(f"\n📰 News Accumulation Patterns:")
+    print("\n📰 News Accumulation Patterns:")
     print(f"   Days with news: {(merged['news_count'] > 0).sum():,}")
     print(f"   Days without news: {(merged['news_count'] == 0).sum():,}")
-    print(f"   Avg news per trading day: {merged['news_count'].mean():.2f}")
+    print(
+        f"   Avg news per trading day: " f"{merged['news_count'].mean():.2f}"
+    )
     print(f"   Max news in one day: {merged['news_count'].max()}")
 
     # Calculate returns
@@ -306,26 +322,31 @@ def news_accumulation_analysis(news_df, price_df):
     news_days = merged[merged["news_count"] > 0]["r_intraday"].dropna()
     no_news_days = merged[merged["news_count"] == 0]["r_intraday"].dropna()
 
-    print(f"\n📈 News Impact on Returns:")
-    print(f"   News days return: {news_days.mean():.6f} ± {news_days.std():.6f}")
+    print("\n📈 News Impact on Returns:")
     print(
-        f"   No news days return: {no_news_days.mean():.6f} ± {no_news_days.std():.6f}"
+        f"   News days return: {news_days.mean():.6f} ± {news_days.std():.6f}"
+    )
+    print(
+        f"   No news days return: {no_news_days.mean():.6f} "
+        f"± {no_news_days.std():.6f}"
     )
     print(f"   Difference: {news_days.mean() - no_news_days.mean():.6f}")
 
     # News intensity analysis
     high_news = merged[merged["news_count"] >= 3]["r_intraday"].dropna()
-    medium_news = merged[(merged["news_count"] >= 1) & (merged["news_count"] < 3)][
-        "r_intraday"
-    ].dropna()
+    medium_news = merged[
+        (merged["news_count"] >= 1) & (merged["news_count"] < 3)
+    ]["r_intraday"].dropna()
 
     if len(high_news) > 0:
-        print(f"\n🔥 News Intensity Impact:")
+        print("\n🔥 News Intensity Impact:")
         print(
-            f"   High news (≥3 items): {high_news.mean():.6f} ± {high_news.std():.6f}"
+            f"   High news (≥3 items): {high_news.mean():.6f} "
+            f"± {high_news.std():.6f}"
         )
         print(
-            f"   Medium news (1-2 items): {medium_news.mean():.6f} ± {medium_news.std():.6f}"
+            f"   Medium news (1-2 items): {medium_news.mean():.6f} "
+            f"± {medium_news.std():.6f}"
         )
 
     return merged
@@ -349,22 +370,22 @@ def information_replication_analysis(merged_df):
     # Autocorrelation analysis
     clean_data = merged_df.dropna(subset=["r_intraday", "r_prev"])
 
-    print(f"\n🔄 Return Autocorrelation:")
+    print("\n🔄 Return Autocorrelation:")
     autocorr = clean_data["r_intraday"].autocorr(lag=1)
     print(f"   1-day lag: {autocorr:.4f}")
 
     # News persistence
     news_autocorr = clean_data["news_count"].autocorr(lag=1)
-    print(f"\n📰 News Persistence:")
+    print("\n📰 News Persistence:")
     print(f"   1-day news autocorr: {news_autocorr:.4f}")
 
     # Cross-correlation: previous news -> current returns
     cross_corr = clean_data["news_prev"].corr(clean_data["r_intraday"])
-    print(f"\n🔗 News-to-Return Transmission:")
+    print("\n🔗 News-to-Return Transmission:")
     print(f"   Previous news → Current return: {cross_corr:.4f}")
 
     # Multi-day analysis
-    print(f"\n📅 Multi-day Information Decay:")
+    print("\n📅 Multi-day Information Decay:")
     for lag in range(1, 6):
         if lag < len(clean_data):
             lagged_corr = clean_data["r_intraday"].autocorr(lag=lag)
@@ -373,7 +394,7 @@ def information_replication_analysis(merged_df):
     # Volatility clustering
     clean_data["abs_return"] = clean_data["r_intraday"].abs()
     vol_autocorr = clean_data["abs_return"].autocorr(lag=1)
-    print(f"\n📊 Volatility Clustering:")
+    print("\n📊 Volatility Clustering:")
     print(f"   |Return| autocorr: {vol_autocorr:.4f}")
 
     return clean_data
@@ -388,7 +409,9 @@ def create_memory_visualizations(returns, hurst_data, merged_df):
     # 1. Return distribution with moments
     ax1 = axes[0, 0]
     clipped_returns = returns.clip(-0.1, 0.1)
-    ax1.hist(clipped_returns, bins=100, edgecolor="black", alpha=0.7, density=True)
+    ax1.hist(
+        clipped_returns, bins=100, edgecolor="black", alpha=0.7, density=True
+    )
 
     # Overlay normal distribution
     x_range = np.linspace(-0.1, 0.1, 100)
@@ -396,7 +419,9 @@ def create_memory_visualizations(returns, hurst_data, merged_df):
     ax1.plot(x_range, normal_dist, "r-", linewidth=2, label="Normal")
 
     ax1.set_title(
-        f"Return Distribution\n(Skew={returns.skew():.2f}, Kurt={returns.kurtosis():.2f})"
+        f"Return Distribution\n"
+        f"(Skew={returns.skew():.2f}, "
+        f"Kurt={returns.kurtosis():.2f})"
     )
     ax1.set_xlabel("Return")
     ax1.set_ylabel("Density")
@@ -407,7 +432,9 @@ def create_memory_visualizations(returns, hurst_data, merged_df):
     if hurst_data and len(hurst_data) > 1:
         hurst_values = list(hurst_data.values())
         ax2.hist(hurst_values, bins=20, edgecolor="black", alpha=0.7)
-        ax2.axvline(x=0.55, color="red", linestyle="--", label="Memory threshold")
+        ax2.axvline(
+            x=0.55, color="red", linestyle="--", label="Memory threshold"
+        )
         ax2.axvline(
             x=0.45,
             color="orange",
@@ -487,8 +514,13 @@ def create_memory_visualizations(returns, hurst_data, merged_df):
     ax6.grid(True, alpha=0.3)
 
     plt.tight_layout()
-    plt.savefig(OUTPUT_DIR / "market_memory_analysis.png", dpi=150, bbox_inches="tight")
-    print(f"\n📊 Saved visualization to {OUTPUT_DIR / 'market_memory_analysis.png'}")
+    plt.savefig(
+        OUTPUT_DIR / "market_memory_analysis.png", dpi=150, bbox_inches="tight"
+    )
+    print(
+        f"\n📊 Saved visualization to "
+        f"{OUTPUT_DIR / 'market_memory_analysis.png'}"
+    )
     plt.close()
 
 
@@ -515,7 +547,10 @@ def main():
         news_dfs.append(df)
     news_df = pd.concat(news_dfs, ignore_index=True)
 
-    print(f"✅ Loaded {len(price_df):,} price records and {len(news_df):,} news items")
+    print(
+        f"✅ Loaded {len(price_df):,} price records and "
+        f"{len(news_df):,} news items"
+    )
 
     # Clean price data first!
     price_df = clean_price_data(price_df)
@@ -525,7 +560,9 @@ def main():
 
     # Hurst exponent analysis
     hurst_results = hurst_memory_analysis(price_df)
-    overall_hurst, symbol_hurst = hurst_results if hurst_results else (None, None)
+    overall_hurst, symbol_hurst = (
+        hurst_results if hurst_results else (None, None)
+    )
 
     # News accumulation analysis
     merged_df = news_accumulation_analysis(news_df, price_df)
@@ -543,7 +580,7 @@ def main():
     print("=" * 60)
 
     if overall_hurst:
-        print(f"\n🧠 Overall Market Memory:")
+        print("\n🧠 Overall Market Memory:")
         print(f"   Hurst Exponent: {overall_hurst:.4f}")
 
         if overall_hurst > 0.55:
@@ -557,10 +594,12 @@ def main():
 
     # Key metrics
     if analysis_df is not None:
-        news_return_corr = analysis_df["news_prev"].corr(analysis_df["r_intraday"])
+        news_return_corr = analysis_df["news_prev"].corr(
+            analysis_df["r_intraday"]
+        )
         vol_clustering = analysis_df["abs_return"].autocorr(lag=1)
 
-        print(f"\n📰 News Impact Metrics:")
+        print("\n📰 News Impact Metrics:")
         print(f"   News-to-return correlation: {news_return_corr:.4f}")
         print(f"   Volatility clustering: {vol_clustering:.4f}")
 

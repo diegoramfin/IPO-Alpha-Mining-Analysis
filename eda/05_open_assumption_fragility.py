@@ -12,11 +12,12 @@ Key questions:
 Uses volatility as proxy for intraday range (no high/low data available).
 """
 
-import pandas as pd
-import numpy as np
-from pathlib import Path
-import matplotlib.pyplot as plt
 import warnings
+from pathlib import Path
+
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
 
 warnings.filterwarnings("ignore")
 
@@ -44,9 +45,9 @@ def load_data():
         prices = prices[["date", "symbol", "high", "low"]].copy()
         prices["date"] = pd.to_datetime(prices["date"]).dt.strftime("%Y-%m-%d")
 
-        df["trading_date_str"] = pd.to_datetime(df["trading_date"]).dt.strftime(
-            "%Y-%m-%d"
-        )
+        df["trading_date_str"] = pd.to_datetime(
+            df["trading_date"]
+        ).dt.strftime("%Y-%m-%d")
 
         df = df.merge(
             prices,
@@ -95,12 +96,17 @@ def analyze_intraday_range(df):
     print(f"    95th:   {df['intraday_range'].quantile(0.95):.2%}")
 
     print("\n  💡 Key Insight:")
-    print(f"     - Median range is {df['intraday_range'].median():.2%} of open price")
     print(
-        f"     - If you miss the open, worst case slippage is ~{df['intraday_range'].median()/2:.2%}"
+        f"     - Median range is "
+        f"{df['intraday_range'].median():.2%} of open price"
     )
     print(
-        f"     - On 10% of days, range exceeds {df['intraday_range'].quantile(0.90):.2%}"
+        f"     - If you miss the open, worst case slippage is ~"
+        f"{df['intraday_range'].median()/2:.2%}"
+    )
+    print(
+        f"     - On 10% of days, range exceeds "
+        f"{df['intraday_range'].quantile(0.90):.2%}"
     )
 
     return df
@@ -154,25 +160,34 @@ def simulate_slippage_impact(
             else "🟢" if row["slippage_bps"] > 500 else "🟡"
         )
         print(
-            f"  {color} {row['slippage_bps']:>3} bps |   {row['mean_return']:>7.4f} | {row['sharpe']:>8.2f} |  {row['win_rate']:>6.1%} |    {row['total_return']:>7.2f}"
+            f"  {color} {row['slippage_bps']:>3} bps |   "
+            f"{row['mean_return']:>7.4f} | {row['sharpe']:>8.2f} |  "
+            f"{row['win_rate']:>6.1%} |    "
+            f"{row['total_return']:>7.2f}"
         )
 
-    base_return = results_df[results_df["slippage_bps"] == 0]["mean_return"].values[0]
+    base_return = results_df[results_df["slippage_bps"] == 0][
+        "mean_return"
+    ].values[0]
     if base_return > 0:
         breakeven_bps = base_return * 10000
         print(f"\n  ✅ Breakeven slippage: ~{breakeven_bps:.0f} bps")
         print(
-            f"      Strategy remains profitable up to {breakeven_bps:.0f} bps slippage"
+            f"      Strategy remains profitable up to "
+            f"{breakeven_bps:.0f} bps slippage"
         )
 
         # Show cushion
         typical_slippage = 25  # bps for liquid stocks
         cushion = breakeven_bps - typical_slippage
         print(
-            f"      Cushion vs typical slippage ({typical_slippage} bps): {cushion:.0f} bps"
+            f"      Cushion vs typical slippage "
+            f"({typical_slippage} bps): {cushion:.0f} bps"
         )
     else:
-        print(f"\n  ❌ Base strategy has negative mean return ({base_return:.4f})")
+        print(
+            f"\n  ❌ Base strategy has negative mean return ({base_return:.4f})"
+        )
 
     return results_df
 
@@ -189,25 +204,46 @@ def analyze_gap_correlation_with_fragility(df):
     df["gap_category"] = pd.cut(
         df["abs_gap"],
         bins=[0, 0.02, 0.05, 0.10, 1.0],
-        labels=["Small (<2%)", "Medium (2-5%)", "Large (5-10%)", "Extreme (>10%)"],
+        labels=[
+            "Small (<2%)",
+            "Medium (2-5%)",
+            "Large (5-10%)",
+            "Extreme (>10%)",
+        ],
     )
 
     df["gap_reversal"] = np.sign(df["r_CO"]) != np.sign(df["r_OC"])
 
     print("\n📊 Intraday Range by Gap Size:")
-    print("\n  Gap Category      | Count | Avg Range | Med Range | Gap Reversal %")
+    print(
+        "\n  Gap Category      | Count | Avg Range | "
+        "Med Range | Gap Reversal %"
+    )
     print("  " + "-" * 70)
 
-    for cat in ["Small (<2%)", "Medium (2-5%)", "Large (5-10%)", "Extreme (>10%)"]:
+    for cat in [
+        "Small (<2%)",
+        "Medium (2-5%)",
+        "Large (5-10%)",
+        "Extreme (>10%)",
+    ]:
         subset = df[df["gap_category"] == cat]
         if len(subset) > 0:
             print(
-                f"  {cat:<18} | {len(subset):>5} |   {subset['intraday_range'].mean():>6.2%}  |   {subset['intraday_range'].median():>6.2%}  |     {subset['gap_reversal'].mean():>6.1%}"
+                f"  {cat:<18} | {len(subset):>5} |   "
+                f"{subset['intraday_range'].mean():>6.2%}  |   "
+                f"{subset['intraday_range'].median():>6.2%}  |     "
+                f"{subset['gap_reversal'].mean():>6.1%}"
             )
 
     print("\n  💡 Interpretation:")
-    print("     - Larger gaps = wider intraday ranges = harder to execute at open")
-    print("     - Gap reversal % shows how often intraday move opposes the gap")
+    print(
+        "     - Larger gaps = wider intraday ranges = "
+        "harder to execute at open"
+    )
+    print(
+        "     - Gap reversal % shows how often intraday move opposes the gap"
+    )
     print("     - High reversal = gap overshoot, market corrects intraday")
 
     return df
@@ -227,19 +263,34 @@ def analyze_worst_case_scenarios(df):
     print("\n  If going LONG and price drops to low:")
     print(f"    Mean worst case:   {df['worst_long_slippage'].mean():>6.2%}")
     print(f"    Median:            {df['worst_long_slippage'].median():>6.2%}")
-    print(f"    90th percentile:   {df['worst_long_slippage'].quantile(0.90):>6.2%}")
-    print(f"    95th percentile:   {df['worst_long_slippage'].quantile(0.95):>6.2%}")
+    print(
+        f"    90th percentile:   "
+        f"{df['worst_long_slippage'].quantile(0.90):>6.2%}"
+    )
+    print(
+        f"    95th percentile:   "
+        f"{df['worst_long_slippage'].quantile(0.95):>6.2%}"
+    )
 
     print("\n  If going SHORT and price rips to high:")
     print(f"    Mean worst case:   {df['worst_short_slippage'].mean():>6.2%}")
-    print(f"    Median:            {df['worst_short_slippage'].median():>6.2%}")
-    print(f"    90th percentile:   {df['worst_short_slippage'].quantile(0.90):>6.2%}")
-    print(f"    95th percentile:   {df['worst_short_slippage'].quantile(0.95):>6.2%}")
+    print(
+        f"    Median:            "
+        f"{df['worst_short_slippage'].median():>6.2%}"
+    )
+    print(
+        f"    90th percentile:   "
+        f"{df['worst_short_slippage'].quantile(0.90):>6.2%}"
+    )
+    print(
+        f"    95th percentile:   "
+        f"{df['worst_short_slippage'].quantile(0.95):>6.2%}"
+    )
 
     print("\n📋 Top 10 Worst Days for 'Know the Open' Assumption:")
-    df["max_intraday_move"] = df[["worst_long_slippage", "worst_short_slippage"]].max(
-        axis=1
-    )
+    df["max_intraday_move"] = df[
+        ["worst_long_slippage", "worst_short_slippage"]
+    ].max(axis=1)
     worst_days = df.nlargest(10, "max_intraday_move")[
         [
             "trading_date",
@@ -253,11 +304,19 @@ def analyze_worst_case_scenarios(df):
             "close",
         ]
     ]
-    print("\n  Date       | Symbol |   Gap   | r_OC   | Max Move | Open→High→Low→Close")
+    print(
+        "\n  Date       | Symbol |   Gap   | r_OC   | "
+        "Max Move | Open→High→Low→Close"
+    )
     print("  " + "-" * 75)
     for _, row in worst_days.iterrows():
         print(
-            f"  {str(row['trading_date'])[:10]} | {row['symbol']:<6} | {row['r_CO']:>6.1%} | {row['r_OC']:>6.1%} |  {row['max_intraday_move']:>6.1%}  | {row['open']:.1f}→{row['high']:.1f}→{row['low']:.1f}→{row['close']:.1f}"
+            f"  {str(row['trading_date'])[:10]} | "
+            f"{row['symbol']:<6} | {row['r_CO']:>6.1%} | "
+            f"{row['r_OC']:>6.1%} |  "
+            f"{row['max_intraday_move']:>6.1%}  | "
+            f"{row['open']:.1f}→{row['high']:.1f}→"
+            f"{row['low']:.1f}→{row['close']:.1f}"
         )
 
     return df
@@ -273,8 +332,13 @@ def simulate_execution_windows(df):
     df["intraday_range"] = (df["high"] - df["low"]) / df["open"]
 
     print("\n📊 If you execute at various points after open (SHORT):")
-    print("   (Assuming adverse execution - you lose some % of the day's range)")
-    print("\n  Execution Point    | Avg Added Cost | Short Return | Still Viable?")
+    print(
+        "   (Assuming adverse execution - you lose some % of the day's range)"
+    )
+    print(
+        "\n  Execution Point    | Avg Added Cost | "
+        "Short Return | Still Viable?"
+    )
     print("  " + "-" * 65)
 
     base_short_return = -df["r_OC"].mean()  # Short strategy base return
@@ -286,7 +350,9 @@ def simulate_execution_windows(df):
         new_mean = adjusted_return.mean()
         viable = "✅ Yes" if new_mean > 0 else "❌ No"
         print(
-            f"  {pct:>3}% of range       |      {adverse_cost.mean():>6.2%}      |   {new_mean:>6.2%}   | {viable}"
+            f"  {pct:>3}% of range       |      "
+            f"{adverse_cost.mean():>6.2%}      |   "
+            f"{new_mean:>6.2%}   | {viable}"
         )
 
     # Calculate breakeven for shorts
@@ -294,13 +360,16 @@ def simulate_execution_windows(df):
         avg_range = df["intraday_range"].mean()
         breakeven_pct = (base_short_return / avg_range) * 100
         print(f"\n  ✅ Short breakeven: {breakeven_pct:.1f}% of daily range")
-        print(f"      Strategy tolerates up to {breakeven_pct:.1f}% range loss")
+        print(
+            f"      Strategy tolerates up to {breakeven_pct:.1f}% range loss"
+        )
 
         # Show how much cushion
         typical_execution_loss = 0.02  # 2% of range for decent execution
         cushion_pct = breakeven_pct - typical_execution_loss
         print(
-            f"      Cushion vs typical execution ({typical_execution_loss*100:.0f}%): {cushion_pct:.1f}%"
+            f"      Cushion vs typical execution "
+            f"({typical_execution_loss*100:.0f}%): {cushion_pct:.1f}%"
         )
 
     return df
@@ -315,7 +384,13 @@ def create_fragility_visualization(df):
     # 1. Distribution of intraday range
     ax1 = axes[0, 0]
     intraday_range = ((df["high"] - df["low"]) / df["open"] * 100).clip(0, 30)
-    ax1.hist(intraday_range, bins=50, edgecolor="black", alpha=0.7, color="steelblue")
+    ax1.hist(
+        intraday_range,
+        bins=50,
+        edgecolor="black",
+        alpha=0.7,
+        color="steelblue",
+    )
     ax1.axvline(
         intraday_range.median(),
         color="red",
@@ -376,9 +451,14 @@ def create_fragility_visualization(df):
 
     plt.tight_layout()
     plt.savefig(
-        OUTPUT_DIR / "open_assumption_fragility.png", dpi=150, bbox_inches="tight"
+        OUTPUT_DIR / "open_assumption_fragility.png",
+        dpi=150,
+        bbox_inches="tight",
     )
-    print(f"\n📊 Saved visualization to {OUTPUT_DIR / 'open_assumption_fragility.png'}")
+    print(
+        f"\n📊 Saved visualization to "
+        f"{OUTPUT_DIR / 'open_assumption_fragility.png'}"
+    )
     plt.close()
 
 
@@ -405,108 +485,162 @@ def validity_assessment(df):
     ├─────────────────────────────────────────────────────────────────────┤
     │                                                                     │
     │  KEY METRICS:                                                       │
-    │    • Median intraday range:     {median_range:>6.2%}                          │
-    │    • 90th percentile range:     {p90_range:>6.2%}                          │
-    │    • Base r_OC mean:             {mean_r_oc:>7.4f} ({mean_r_oc*100:>5.2f}%)                 │
-    │    • SHORT strategy mean:        {short_mean:>7.4f} ({short_mean*100:>5.2f}%)                 │
-    │    • Slippage tolerance (short): {tolerance_bps:>6.0f} bps                          │
-    │                                                                     │
-    ├─────────────────────────────────────────────────────────────────────┤
-    │  VALIDITY CONDITIONS:                                               │
-    │                                                                     │"""
+    """
+        f"    │    • Median intraday range:     "
+        f"{median_range:>6.2%}                          │\n"
+        f"    │    • 90th percentile range:     "
+        f"{p90_range:>6.2%}                          │\n"
+        f"    │    • Base r_OC mean:             "
+        f"{mean_r_oc:>7.4f} "
+        f"({mean_r_oc*100:>5.2f}%)                 │\n"
+        f"    │    • SHORT strategy mean:        "
+        f"{short_mean:>7.4f} "
+        f"({short_mean*100:>5.2f}%)                 │\n"
+        f"    │    • Slippage tolerance (short): "
+        f"{tolerance_bps:>6.0f} bps                          │\n"
+        f"    │"
+        "                                                                     "
+        "│\n"
+        "    ├──────────────────────────────────"
+        "─────────────────────────────────────┤\n"
+        "    │  VALIDITY CONDITIONS:             "
+        "                                    │\n"
+        "    │                                  "
+        "                                     │"
     )
 
     conditions_met = 0
 
     if tolerance_bps > 500:
         print(
-            f"    │    ✅ Slippage tolerance ({tolerance_bps:.0f} bps) is EXCELLENT              │"
+            f"    │    ✅ Slippage tolerance "
+            f"({tolerance_bps:.0f} bps) is EXCELLENT              │"
         )
         conditions_met += 1
     elif tolerance_bps > 100:
         print(
-            f"    │    ✅ Slippage tolerance ({tolerance_bps:.0f} bps) is very good               │"
+            f"    │    ✅ Slippage tolerance "
+            f"({tolerance_bps:.0f} bps) is very good               │"
         )
         conditions_met += 1
     elif tolerance_bps > 50:
         print(
-            f"    │    ✅ Slippage tolerance ({tolerance_bps:.0f} bps) is reasonable             │"
+            f"    │    ✅ Slippage tolerance "
+            f"({tolerance_bps:.0f} bps) is reasonable             │"
         )
         conditions_met += 1
     else:
         print(
-            f"    │    ❌ Slippage tolerance ({tolerance_bps:.0f} bps) is too thin                │"
+            f"    │    ❌ Slippage tolerance "
+            f"({tolerance_bps:.0f} bps) is too thin                │"
         )
 
-    print("    │                                                                     │")
+    print(
+        "    │"
+        "                                   "
+        "                                  │"
+    )
 
     if median_range < 0.05:
         print(
-            f"    │    ✅ Median range ({median_range:.2%}) suggests stable opens                 │"
+            f"    │    ✅ Median range "
+            f"({median_range:.2%}) suggests stable opens                 │"
         )
         conditions_met += 1
     elif median_range < 0.10:
         print(
-            f"    │    ⚠️  Median range ({median_range:.2%}) indicates moderate volatility        │"
+            f"    │    ⚠️  Median range "
+            f"({median_range:.2%}) indicates moderate volatility        │"
         )
         conditions_met += 0.5
     else:
         print(
-            f"    │    ❌ Median range ({median_range:.2%}) indicates high volatility             │"
+            f"    │    ❌ Median range "
+            f"({median_range:.2%}) indicates high volatility             │"
         )
 
-    print("    │                                                                     │")
+    print(
+        "    │"
+        "                                   "
+        "                                  │"
+    )
 
     if p90_range < 0.15:
         print(
-            f"    │    ✅ 90th pct range ({p90_range:.2%}) is manageable                        │"
+            f"    │    ✅ 90th pct range "
+            f"({p90_range:.2%}) is manageable                        │"
         )
         conditions_met += 1
     elif p90_range < 0.25:
         print(
-            f"    │    ⚠️  90th pct range ({p90_range:.2%}) shows some tail risk                │"
+            f"    │    ⚠️  90th pct range "
+            f"({p90_range:.2%}) shows some tail risk                │"
         )
         conditions_met += 0.5
     else:
         print(
-            f"    │    ❌ 90th pct range ({p90_range:.2%}) shows significant tail risk          │"
+            f"    │    ❌ 90th pct range "
+            f"({p90_range:.2%}) shows significant tail risk          │"
         )
 
     print(
-        """    │                                                                     │
-    ├─────────────────────────────────────────────────────────────────────┤
-    │                                                                     │"""
+        "    │"
+        "                                   "
+        "                                  │\n"
+        "    ├──────────────────────────────────"
+        "─────────────────────────────────────┤\n"
+        "    │"
+        "                                   "
+        "                                  │"
     )
 
     if conditions_met >= 2.5:
         print(
-            """    │  VERDICT: ✅ ASSUMPTION IS ROBUST FOR SHORTS                        │
-    │                                                                     │
-    │  The "know the open price" assumption is very robust for shorts.   │
-    │  Massive slippage tolerance allows flexible execution options.      │"""
+            "    │  VERDICT: ✅ ASSUMPTION IS ROBUST "
+            "FOR SHORTS                        │\n"
+            "    │"
+            "                                   "
+            "                                  │\n"
+            '    │  The "know the open price" '
+            "assumption is very robust for shorts.   │\n"
+            "    │  Massive slippage tolerance "
+            "allows flexible execution options.      │"
         )
         validity = "ROBUST"
     elif conditions_met >= 1.5:
         print(
-            """    │  VERDICT: ✅ ASSUMPTION IS VALID FOR SHORTS                         │
-    │                                                                     │
-    │  The assumption holds well for short strategy.                     │
-    │  Standard execution methods should work fine.                      │"""
+            "    │  VERDICT: ✅ ASSUMPTION IS VALID "
+            "FOR SHORTS                         │\n"
+            "    │"
+            "                                   "
+            "                                  │\n"
+            "    │  The assumption holds well "
+            "for short strategy.                     │\n"
+            "    │  Standard execution methods "
+            "should work fine.                      │"
         )
         validity = "VALID"
     else:
         print(
-            """    │  VERDICT: ⚠️  ASSUMPTION IS CONDITIONAL FOR SHORTS                    │
-    │                                                                     │
-    │  Need careful execution or reduce position size.                   │
-    │  Consider market-on-open orders.                                    │"""
+            "    │  VERDICT: ⚠️  ASSUMPTION IS "
+            "CONDITIONAL FOR SHORTS                    │\n"
+            "    │"
+            "                                   "
+            "                                  │\n"
+            "    │  Need careful execution or "
+            "reduce position size.                   │\n"
+            "    │  Consider market-on-open "
+            "orders.                                    │"
         )
         validity = "CONDITIONAL"
 
     print(
-        """    │                                                                     │
-    └─────────────────────────────────────────────────────────────────────┘
-    """
+        "    │"
+        "                                   "
+        "                                  │\n"
+        "    └──────────────────────────────────"
+        "─────────────────────────────────────┘\n"
+        "    "
     )
 
     print("\n  📋 PRACTICAL RECOMMENDATIONS (SHORT STRATEGY):")

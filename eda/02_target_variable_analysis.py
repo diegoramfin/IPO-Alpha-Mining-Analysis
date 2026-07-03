@@ -9,11 +9,11 @@ Deep dive into potential target variables to inform:
 Goal: Determine optimal modeling approach for returns
 """
 
-import pandas as pd
-import numpy as np
 from pathlib import Path
+
 import matplotlib.pyplot as plt
-import seaborn as sns
+import numpy as np
+import pandas as pd
 from scipy import stats
 
 RAW_DIR = Path(__file__).parent.parent / "data" / "raw"
@@ -31,7 +31,9 @@ def load_data():
         df = pd.read_csv(dataset_file, compression="gzip")
         return df
     else:
-        print("Processed dataset not found. Using raw data to compute returns.")
+        print(
+            "Processed dataset not found. Using raw data to compute returns."
+        )
         return None
 
 
@@ -43,14 +45,14 @@ def analyze_return_distribution(df, col="r_CO"):
     print(f"RETURN DISTRIBUTION: {col}")
     print(f"{'='*60}")
 
-    print(f"\n📊 Basic Statistics:")
+    print("\n📊 Basic Statistics:")
     print(f"   Count: {len(returns):,}")
     print(f"   Mean: {returns.mean():.6f}")
     print(f"   Std: {returns.std():.6f}")
     print(f"   Min: {returns.min():.4f}")
     print(f"   Max: {returns.max():.4f}")
 
-    print(f"\n📈 Percentiles:")
+    print("\n📈 Percentiles:")
     for p in [1, 5, 10, 25, 50, 75, 90, 95, 99]:
         print(f"   {p}th: {returns.quantile(p/100):.4f}")
 
@@ -60,13 +62,13 @@ def analyze_return_distribution(df, col="r_CO"):
     else:
         sample = returns
     stat, p_value = stats.shapiro(sample)
-    print(f"\n📉 Normality Test (Shapiro-Wilk):")
+    print("\n📉 Normality Test (Shapiro-Wilk):")
     print(f"   Statistic: {stat:.4f}")
     print(f"   P-value: {p_value:.2e}")
     print(f"   Normal: {'No' if p_value < 0.05 else 'Yes'}")
 
     # Skewness and Kurtosis
-    print(f"\n📐 Shape:")
+    print("\n📐 Shape:")
     print(f"   Skewness: {returns.skew():.4f}")
     print(f"   Kurtosis: {returns.kurtosis():.4f}")
 
@@ -96,17 +98,20 @@ def classification_analysis(returns, thresholds=[0.0, 0.02, 0.05]):
         neutral = ((returns >= -thresh) & (returns <= thresh)).sum()
         up_sig = (returns > thresh).sum()
         print(
-            f"   Significant Down (r < -{thresh}): {down_sig:,} ({100*down_sig/len(returns):.1f}%)"
+            f"   Significant Down (r < -{thresh}): {down_sig:,} "
+            f"({100*down_sig/len(returns):.1f}%)"
         )
         print(
-            f"   Neutral (|r| ≤ {thresh}): {neutral:,} ({100*neutral/len(returns):.1f}%)"
+            f"   Neutral (|r| ≤ {thresh}): {neutral:,} "
+            f"({100*neutral/len(returns):.1f}%)"
         )
         print(
-            f"   Significant Up (r > {thresh}): {up_sig:,} ({100*up_sig/len(returns):.1f}%)"
+            f"   Significant Up (r > {thresh}): {up_sig:,} "
+            f"({100*up_sig/len(returns):.1f}%)"
         )
 
     # Quintile classification
-    print(f"\n🔹 QUINTILE (5-class):")
+    print("\n🔹 QUINTILE (5-class):")
     quintiles = pd.qcut(returns, 5, labels=["Q1", "Q2", "Q3", "Q4", "Q5"])
     for q in ["Q1", "Q2", "Q3", "Q4", "Q5"]:
         count = (quintiles == q).sum()
@@ -179,7 +184,8 @@ def visualize_target(returns, col_name):
         bbox_inches="tight",
     )
     print(
-        f"\n📊 Saved visualization to {OUTPUT_DIR / f'target_{col_name}_analysis.png'}"
+        f"\n📊 Saved visualization to "
+        f"{OUTPUT_DIR / f'target_{col_name}_analysis.png'}"
     )
     plt.close()
 
@@ -198,7 +204,9 @@ def main():
     if not target_cols:
         print("No standard return columns found. Looking for alternatives...")
         return_cols = [
-            c for c in df.columns if c.startswith("r_") or "return" in c.lower()
+            c
+            for c in df.columns
+            if c.startswith("r_") or "return" in c.lower()
         ]
         print(f"Found: {return_cols}")
         target_cols = return_cols[:2]
@@ -215,7 +223,7 @@ def main():
         print(f"\n{'='*60}")
         print("TARGET VARIABLE SUMMARY")
         print(f"{'='*60}")
-        print(f"\n📊 r_CO Summary:")
+        print("\n📊 r_CO Summary:")
         print(f"   Mean: {returns_summary.mean():.6f}")
         print(f"   Std: {returns_summary.std():.6f}")
         print(f"   Skew: {returns_summary.skew():.4f}")

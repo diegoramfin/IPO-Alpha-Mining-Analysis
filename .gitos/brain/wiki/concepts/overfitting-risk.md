@@ -6,7 +6,6 @@ created: 2026-06-29
 updated: 2026-06-29
 ---
 
-<!-- generated: needs prune pass -->
 
 # Overfitting Risk
 

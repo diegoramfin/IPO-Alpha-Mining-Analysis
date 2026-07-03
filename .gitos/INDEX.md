@@ -61,12 +61,15 @@ Role briefs: `.gitos/roles/` | Brain: `.gitos/brain/` | Handoff: `.gitos/HANDOFF
 
 ## Operator next-steps recommendation
 
-**All 30 work-orders resolved (2026-06-30).**
+**All 35 work-orders resolved (2026-07-02). Publication-ready.**
 
 **Final state:**
 - Pipeline runs end-to-end with leakage-free dataset
 - True leakage-free baseline: HistGradientBoosting Sharpe 0.27, Acc 56.7%, F1 0.539
 - Full test suite: 35 passed, 0 failed
+- flake8 clean: src/ 0, tests/ 0, eda/ 0 warnings
+- EDA pipeline: 6 scripts, 8 visualizations, all regenerate
+- Brain lint: 0 orphans, 0 stale, 0 broken links
 - All docs reconciled
 
 **Deferred:**
